@@ -12,7 +12,7 @@ $('sens').value = store.get('peka', 1); $('garis').value = store.get('garis2', .
 /* ---------- three ---------- */
 let gl;
 try { gl = new THREE.WebGLRenderer({canvas: $('gl'), antialias: true, powerPreference: 'high-performance'}); }
-catch { $('err').hidden = false; $('err').textContent = 'Browser ini tak dapat papar grafik 3D. Cuba Chrome atau Edge yang terkini.'; throw new Error('tiada WebGL'); }
+catch { $('err').hidden = false; $('err').textContent = 'Browser ini tak dapat papar grafik 3D. Cuba Chrome atau Edge yang terkini.'; skrinGagal($('err').textContent); throw new Error('tiada WebGL'); }
 let pr = Math.min(devicePixelRatio || 1, 1.75);
 gl.setPixelRatio(pr); gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap; gl.setScissorTest(true);
 const scene = new THREE.Scene(); scene.fog = new THREE.Fog('#d3e6c4', 58, 128);
@@ -253,7 +253,7 @@ function turn() {
   if (actor) { drop(actor); actor = null; } lineup.forEach(drop); lineup = []; players.forEach(p => drop(p.w)); quiet(); document.body.classList.remove('m');
   const g = roster.slice(qi, qi + mode); players = g.map((r, i) => new Pemain(i, r, g.length)); world.clearRun(); speed = 0; slow = 1; time = 0; intro = 0; endT = 0; swarm.forEach(q => q.on = false); players.forEach((p, i) => p.off = players.length > 1 ? (i ? -.62 : .62) : 0); show('menu', false); show('res', false); show('pau', false); layout();
   players.forEach((_, i) => show('h' + i, true)); show('h1', players.length > 1); show('split', players.length > 1);
-  if (useCam) { Cam.start(players.length); Cam.bodies.forEach(b => { b.sens = +$('sens').value; b.level = +$('garis').value; }); state = 'cal'; show('cal', true); show('calB', false); $('calT').textContent = 'Giliran ' + g.map(r => r.name).join(' dan '); $('calS').textContent = g.length > 1 ? g[0].name + ' berdiri sebelah kiri, ' + g[1].name + ' sebelah kanan. Berdiri tegak dan diam sekejap.' : 'Berdiri di tengah, tegak, dan diam sekejap.'; $('slot').append($('pip')); show('pip', true); show('lat', TGN()); show('calGo', TGN()); $('cal').classList.toggle('tgn', TGN()); if (TGN()) latihan(); }
+  if (useCam) { if (pr > 1.25) { pr = 1.25; gl.setPixelRatio(pr); layout(); } if (sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; } Cam.start(players.length); Cam.bodies.forEach(b => { b.sens = +$('sens').value; b.level = +$('garis').value; }); state = 'cal'; show('cal', true); show('calB', false); $('calT').textContent = 'Giliran ' + g.map(r => r.name).join(' dan '); $('calS').textContent = g.length > 1 ? g[0].name + ' berdiri sebelah kiri, ' + g[1].name + ' sebelah kanan. Berdiri tegak dan diam sekejap.' : 'Berdiri di tengah, tegak, dan diam sekejap.'; $('slot').append($('pip')); show('pip', true); show('lat', TGN()); show('calGo', TGN()); $('cal').classList.toggle('tgn', TGN()); if (TGN()) latihan(); }
   else cine();
   hive.g.visible = true; hive.g.position.set(-.55, 0, 7.6 - world.dist); hive.g.rotation.y = 0; board(); hud();
 }
@@ -349,7 +349,7 @@ function latihTangan(dt) {
   const now = performance.now() / 1000, st = players.map((p, i) => { const b = Cam.bodies[i], ada = now - b.seen < .5, e = $('lat' + i); let siap = true;
     if (e) { let next = true; e.querySelectorAll('[data-g]').forEach(c => { const g = c.dataset.g, ok = b.kira[g] > 0; if (ok && !c.classList.contains('ok')) snd.coin({u: 0, d: 2, l: 3, r: 5}[g]); c.classList.toggle('ok', ok); c.classList.toggle('kini', ada && b.g === g); c.classList.toggle('tunggu', !ok && next); if (!ok) next = siap = false; }); }
     return !ada ? 0 : !siap ? 1 : b.g === 'g' ? 3 : 2; });
-  const h = players.map((p, i) => `<span class="${st[i] === 3 ? 'ok' : ''}">${esc(p.who.name)}: ${['tunjuk tangan pada webcam', 'cuba isyarat yang berbingkai', 'bagus, sekarang genggam', 'sedia'][st[i]]}</span>`).join(''); if (calib.h !== h) $('calW').innerHTML = calib.h = h;
+  const h = players.map((p, i) => `<span class="${st[i] === 3 ? 'ok' : ''}">${esc(p.who.name)}: ${['tunjuk tangan pada webcam', 'cuba isyarat yang berbingkai', 'bagus, sekarang genggam', 'sedia'][st[i]]}</span>`).join('') + (Cam.kadar && Cam.kadar < 14 ? '<span>Kamera perlahan. Tambah cahaya dan tutup tab lain.</span>' : ''); if (calib.h !== h) $('calW').innerHTML = calib.h = h;
   calHold = st.every(q => q === 3) ? calHold + dt : 0; if (calHold > .5) siapLatih();
 }
 function siapLatih() { if (state !== 'cal') return; players.forEach(p => mahir.add(p.who.name)); calHold = 0; calib.h = ''; cine(); }
@@ -400,6 +400,18 @@ function tick(now) {
   }
   snd.ombak(state === 'play' && players.some(p => p.jal.sea)); snd.music(playing && players.some(p => !p.dead), speed); snd.buzz(paused || state === 'res' || state === 'cal' ? 0 : Math.max(0, ...players.filter(p => !p.gone).map(p => .3 / (1 + p.gap * p.gap * .55)))); const n = players.length, w = W / n; players.forEach((p, i) => { p.camera(paused ? .001 : dt, w / H, speed, intro); view(Math.round(w * i), Math.ceil(w), p.cam, i); });
 }
-document.body.classList.add('m'); layout(); menuUI(); board(); BAJU_SEDIA.then(() => { dress(); lines(); requestAnimationFrame(tick); self.SIAP = true; });
+document.body.classList.add('m'); layout(); menuUI(); board(); 
+/* bina semua shader di belakang tabir dulu, supaya skrin tak beku pada bingkai pertama */
+(async () => {
+  const rehat = ms => new Promise(r => setTimeout(r, ms));
+  await BAJU_SEDIA; skrinMuat(68, 'Menyiapkan kampung…'); await rehat(30); dress(); lines();
+  try {
+    const cam = new THREE.PerspectiveCamera(34, 1, .1, 200); let siap = false;
+    gl.compileAsync(scene, cam).then(() => { siap = true; }, () => { siap = true; });
+    for (let i = 0; !siap && i < 450; i++) { const P = gl.info.programs; skrinMuat(70 + 26 * P.filter(p => p.isReady()).length / Math.max(1, P.length)); await rehat(100); }
+  } catch (e) { console.warn(e); }
+  skrinMuat(97); await rehat(30);
+  requestAnimationFrame(t => { tick(t); self.SIAP = true; skrinMuat(100); });
+})();
 self.LK = {get s() { return {state, speed, time, players, world, slowF, gl}; }, act};
 }

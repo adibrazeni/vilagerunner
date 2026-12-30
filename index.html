@@ -22,6 +22,24 @@ button{cursor:pointer;border:0;min-height:44px;border-radius:12px;touch-action:m
 .alt:hover{background:#1f7b6e}
 </style></head><body>
 <canvas id="gl"></canvas>
+<style>
+#muat{position:fixed;inset:0;z-index:20;background:#8fd0ea;display:grid;place-items:center;text-align:center;padding:20px;transition:opacity .35s}
+#muat.siap{opacity:0;pointer-events:none}
+#muat .panel{width:min(380px,100%);padding:24px 24px 26px}
+#muat h2{font-size:38px;color:var(--kuning)}
+#muat p{margin:8px 0 14px}
+#muat .rel{height:16px;border-radius:9px;background:var(--hijau2);overflow:hidden}
+#muat .rel i{display:block;height:100%;width:4%;background:var(--kuning);transition:width .3s}
+#muat button{margin-top:16px;width:100%}
+</style>
+<div id="muat" role="status"><div class="panel"><h2>Lari Kampung</h2><p id="muatT">Memuat turun game…</p><div class="rel"><i id="muatB"></i></div><button class="go" id="muatU" hidden onclick="location.reload()">Muat semula</button></div></div>
+<script>
+/* skrin memuat: bar kemajuan, dan mesej jelas kalau ada yang gagal */
+function skrinMuat(k, t) { document.getElementById('muatB').style.width = k + '%'; if (t) document.getElementById('muatT').textContent = t; if (k >= 100) { skrinMuat.siap = true; const e = document.getElementById('muat'); e.classList.add('siap'); setTimeout(() => e.remove(), 400); } }
+function skrinGagal(t) { if (skrinMuat.siap || skrinMuat.rosak) return; skrinMuat.rosak = true; document.getElementById('muatT').textContent = t; document.getElementById('muatU').hidden = false; }
+addEventListener('error', e => { const f = e.target && e.target.tagName === 'SCRIPT'; if (f) skrinGagal('Sambungan internet terputus semasa memuat turun. Cuba muat semula.'); else if (e.message) skrinGagal('Game tak dapat dibuka: ' + e.message); }, true);
+addEventListener('unhandledrejection', e => skrinGagal('Game tak dapat dibuka: ' + (e.reason && e.reason.message || e.reason)));
+</script>
 
 <style>
 #board{position:fixed;left:14px;top:14px;width:212px;padding:12px 14px 10px;z-index:4}
@@ -164,13 +182,13 @@ details td:last-child{text-align:right;color:var(--kuning);font-weight:900}
 <section class="mid panel" id="res" hidden><h2 id="resT"></h2><div class="res" id="resB"></div><ol id="rank"></ol><div class="row"><button class="go" id="resGo"></button><button class="alt" id="resX">Balik ke menu</button></div></section>
 <section class="mid panel" id="pau" hidden><h2>Berhenti sekejap</h2><div class="row"><button class="go" id="pauGo">Sambung</button><button class="alt" id="pauCal">Set semula posisi badan</button><button class="alt" id="pauX">Balik ke menu</button></div></section>
 
-<script src="three.min.js"></script>
+<script src="three.min.js"></script><script>skrinMuat(15)</script>
 <script src="bentuk.js"></script>
 <script src="tebuan.js"></script>
 <script src="jalan.js"></script>
 <script src="watak.js"></script>
-<script src="model.js"></script><script src="baju.js"></script><script src="muka.js"></script><script src="adik.js"></script>
-<script src="kampung.js"></script>
+<script src="model.js"></script><script>skrinMuat(32)</script><script src="baju.js"></script><script>skrinMuat(60)</script><script src="muka.js"></script><script src="adik.js"></script>
+<script src="kampung.js"></script><script>skrinMuat(64)</script>
 <script src="badan.js"></script>
 <script src="main.js"></script>
 </body></html>

@@ -17,7 +17,9 @@ onmessage = async e => {
         lm = await (hand ? exports.HandLandmarker : exports.PoseLandmarker).createFromOptions({wasmLoaderPath: 'x.js', wasmBinaryPath: 'x.wasm'}, {
           baseOptions: {modelAssetBuffer: new Uint8Array(m.model.slice(0)), delegate},
           canvas: new OffscreenCanvas(1, 1),
-          runningMode: 'VIDEO', minTrackingConfidence: .5, ...(hand ? {numHands: 2 * m.n, minHandDetectionConfidence: .45, minHandPresenceConfidence: .5} : {numPoses: m.n, minPoseDetectionConfidence: .35, minPosePresenceConfidence: .5})});
+          runningMode: 'VIDEO', minTrackingConfidence: hand ? .4 : .5, ...(hand ? {numHands: 2 * m.n, minHandDetectionConfidence: .35, minHandPresenceConfidence: .4} : {numPoses: m.n, minPoseDetectionConfidence: .35, minPosePresenceConfidence: .5})});
+        /* panaskan enjin supaya bingkai pertama tak lambat */
+        const k = new OffscreenCanvas(480, 360); k.getContext('2d').fillRect(0, 0, 480, 360); lm.detectForVideo(k, 1); lm.detectForVideo(k, 2);
         postMessage({ready: delegate}); return;
       } catch (err) { if (delegate === 'CPU') postMessage({fail: String(err && err.message || err)}); }
     }
@@ -83,7 +85,8 @@ class Tangan {
   }
   static arah(a) { const q = Math.abs(a); return q < 34 ? 'u' : q > 142 ? 'd' : q > 46 && q < 128 ? a > 0 ? 'r' : 'l' : ''; }
   update(p, t, asp) {
-    const m = Tangan.measure(p, asp), dt = this.f ? Math.min(.2, t - this.f.t) : .03, lama = t - this.seen > .6; this.f = {...m, t}; this.seen = t; this.size = m.size;
+    const m = Tangan.measure(p, asp), dt = this.f ? Math.min(.2, t - this.f.t) : .03, lama = t - this.seen > .6;
+    this.f = {...m, t}; this.seen = t; this.size = m.size;
     this.open = this.open ? m.open > 1.35 : m.open > 1.48;
     const g = this.open ? Tangan.arah(m.ang) : 'g';
     if (g !== this.raw || lama) { this.raw = g; this.cnt = 1; } else this.cnt++;
@@ -99,7 +102,7 @@ class Tangan {
 }
 
 const Cam = {
-  cache: {}, kind: 'badan', Tangan, bodies: [new Body(), new Body()], n: 1, on: false, busy: false, poses: [], fps: 0, Body,
+  cache: {}, kind: 'badan', Tangan, bodies: [new Body(), new Body()], n: 1, on: false, busy: false, poses: [], fps: 0, bil: 0, lambat: .03, kadar: 0, cubaCPU: false, Body,
   /* kind: 'badan' atau 'tangan'. Enjin sama, model lain; setiap satu dimuat turun sekali sahaja */
   async pack(name, n, step) {
     if (this.cache[name]) { step(n); return this.cache[name]; }
@@ -148,13 +151,18 @@ const Cam = {
     if (this.on && this.busy && this.delegate === 'GPU' && !this.lt && now - this.sent > 12000) { this.worker.terminate(); this.delegate = 'CPU'; this.boot(['CPU']).then(() => this.worker.postMessage({n: this.n})).catch(() => {}); this.sent = now + 6e4; return; }
     if (!this.on || this.busy || v.readyState < 2 || v.currentTime === this.last) return;
     this.last = v.currentTime; this.busy = true; this.sent = now;
-    createImageBitmap(v, {resizeWidth: 384, resizeHeight: Math.round(384 * v.videoHeight / v.videoWidth)})
+    const L = this.kind === 'tangan' ? 512 : 384;
+    createImageBitmap(v, {resizeWidth: L, resizeHeight: Math.round(L * v.videoHeight / v.videoWidth)})
       .then(bmp => this.worker.postMessage({bmp, t: performance.now()}, [bmp])).catch(() => { this.busy = false; });
   },
   result(d) {
     this.busy = false;
     if (!d.poses || !this.on) return;
     const t = d.t / 1000, asp = this.video.videoWidth / this.video.videoHeight || 1.33;
+    if (this.lt && t - this.lt < 4) { this.lambat = this.lambat * .9 + (t - this.lt) * .1; this.kadar = ++this.bil > 12 ? 1 / this.lambat : 0;
+      /* kad grafik sibuk melukis game: cuba pemproses biasa sekali sahaja */
+      if (this.delegate === 'GPU' && !this.cubaCPU && this.bil > (this.kadar < 7 ? 12 : 60) && this.kadar < 13) { this.cubaCPU = true; this.busy = true; const w = this.worker; this.bil = 0; this.boot(['CPU']).then(() => { w.terminate(); this.worker.postMessage({n: this.n}); }).catch(() => { this.worker = w; this.busy = false; }); }
+    }
     if (this.lt) this.fps += (1 / Math.max(.001, t - this.lt) - this.fps) * .1; this.lt = t;
     this.poses = this.assign(d.poses, t, asp);
     this.poses.forEach((p, i) => p && this.bodies[i].update(p, t, asp)); if (this.kind === 'tangan') this.bodies.forEach(b => { if (t - b.seen > .5) { b.duck = false; b.g = b.raw = ''; b.open = false; } });
