@@ -30,7 +30,8 @@ Kemudian buka http://localhost:8000. Kamera hanya berfungsi pada `localhost` ata
 | `main.js` | Aliran permainan, fizik, kamera, markah dan bunyi |
 | `kampung.js`, `jalan.js` | Persekitaran kampung dan jenis jalan |
 | `watak.js`, `adik.js`, `muka.js` | Gerakan, watak dan mimik muka |
-| `model.js`, `baju.js` | Data model 3D, baju dan rambut |
+| `mutu.js` | Pilih tahap grafik (ringan, sedang, cantik) ikut peranti |
+| `baju.js`, `ringan.js` | Bentuk watak, baju dan rambut: set penuh dan set ringan |
 | `tebuan.js` | Tebuan |
 | `bentuk.js` | Bentuk dan bahan asas |
 | `badan.js`, `m-*.js` | Pengesanan badan dan tangan |

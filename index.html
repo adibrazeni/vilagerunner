@@ -1,13 +1,15 @@
 <!DOCTYPE html>
 <html lang="ms"><head><meta charset="utf-8">
 <title>Lari Kampung</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d4f47"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap">
 <style>
 :root{--hijau:#0d4f47;--hijau2:#083a35;--hijau3:#17695e;--kuning:#ffc933;--merah:#e8402f;--putih:#fffdf5;--pudar:#b9dcd2}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;color-scheme:dark;background:#8fd0ea;color:var(--putih);font:700 16px/1.45 Nunito,"Trebuchet MS",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+body{--at:env(safe-area-inset-top,0px);--kn:env(safe-area-inset-right,0px);--bw:env(safe-area-inset-bottom,0px);--kr:env(safe-area-inset-left,0px)}
+body{margin:0;color-scheme:dark;background:#8fd0ea;color:var(--putih);font:700 16px/1.45 Nunito,"Trebuchet MS",sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 [hidden]{display:none!important}
 h1,h2,h3,.big{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;margin:0;line-height:1.05}
 button,input{font:inherit;color:inherit}
@@ -42,7 +44,7 @@ addEventListener('unhandledrejection', e => skrinGagal('Game tak dapat dibuka: '
 </script>
 
 <style>
-#board{position:fixed;left:14px;top:14px;width:212px;padding:12px 14px 10px;z-index:4}
+#board{position:fixed;left:calc(14px + var(--kr));top:calc(14px + var(--at));width:212px;padding:12px 14px 10px;z-index:4}
 #board h2{font-size:19px;color:var(--kuning);margin-bottom:6px}
 #board ol{list-style:none;margin:0;padding:0}
 #board li{display:grid;grid-template-columns:20px 1fr auto;gap:6px;padding:3px 0;font-size:15px;align-items:baseline}
@@ -51,7 +53,7 @@ addEventListener('unhandledrejection', e => skrinGagal('Game tak dapat dibuka: '
 #board li{margin-bottom:2px}
 #board li.now{background:var(--kuning);color:#3b2600;border-radius:8px;margin-inline:-7px;padding-inline:7px}
 #board p{margin:2px 0;font-size:14px;color:var(--pudar)}
-#tools{position:fixed;right:14px;top:14px;display:flex;gap:8px;z-index:6}
+#tools{position:fixed;right:calc(14px + var(--kn));top:calc(14px + var(--at));display:flex;gap:8px;z-index:6}
 #tools button{width:44px;height:44px;background:var(--hijau);display:grid;place-items:center;box-shadow:0 3px 0 var(--hijau2)}
 #tools svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 </style>
@@ -106,7 +108,7 @@ addEventListener('unhandledrejection', e => skrinGagal('Game tak dapat dibuka: '
 <video id="vid" playsinline muted hidden></video>
 
 <style>
-#menu{position:fixed;right:14px;top:70px;bottom:18px;width:min(410px,calc(100vw - 28px));overflow-y:auto;padding:18px 18px 20px;z-index:4;display:flex;flex-direction:column;gap:13px;scrollbar-width:thin}
+#menu{position:fixed;right:calc(14px + var(--kn));top:calc(70px + var(--at));bottom:18px;width:min(410px,calc(100vw - 28px));overflow-y:auto;padding:18px 18px 20px;z-index:4;display:flex;flex-direction:column;gap:13px;scrollbar-width:thin}
 #foot .go{font-size:16.5px;line-height:1.1;padding:9px 4px 11px}
 #foot .go svg{display:block;width:38px;height:38px;margin:0 auto 4px;fill:none;stroke:#fff;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round}
 .alt2{background:var(--hijau3);box-shadow:0 5px 0 #0b3f38}.alt2:active{box-shadow:0 1px 0 #0b3f38}
@@ -139,7 +141,16 @@ details td:last-child{text-align:right;color:var(--kuning);font-weight:900}
 .note{font-size:14px;color:var(--pudar);margin:0}
 .err{background:#fff;color:#8c1d10;border-radius:12px;padding:10px 13px;font-size:15px;margin:0}
 @media(max-width:819px){#menu{top:auto;left:0;right:0;bottom:0;width:100%;height:56%;border-radius:22px 22px 0 0;padding:14px 16px 18px}#menu h1{font-size:32px}body.m #board{width:170px}body.m #board li:nth-child(n+4){display:none}}
+#ringan{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:9;padding:16px 22px;font-size:18px;text-align:center}
+.tiga{grid-template-columns:repeat(4,1fr)!important}
+.sentuh:not(.m) #tools button{width:52px;height:52px}
+.sentuh:not(.m) #board{display:none}
+/* telefon menegak */
+@media(max-width:560px) and (orientation:portrait){#menu{height:58%;padding-bottom:calc(18px + var(--bw))}#foot .go{font-size:15.5px;min-height:76px}#pip,#pip.kiri{width:34vw;left:12px;transform:none;bottom:calc(12px + var(--bw))}.mid{padding:18px 16px;gap:11px;width:calc(100vw - 20px)}.mid h2{font-size:28px}#cal .row{gap:7px}#cal .row button{font-size:15px;padding:9px 11px}#cal.tgn #slot canvas{height:min(34vh,300px)}.res .big{font-size:38px}.msg{white-space:normal;width:92vw;line-height:1.05}}
+/* telefon melintang */
+@media(max-height:500px) and (orientation:landscape){#menu{top:0;bottom:0;right:0;width:min(372px,50vw);border-radius:20px 0 0 20px;padding:12px calc(16px + var(--kn)) 0 16px;gap:10px}body.m #tools{right:calc(min(372px,50vw) + 12px)}#menu h1{font-size:30px}#foot{bottom:0;margin:auto calc(-16px - var(--kn)) 0 -16px;padding:8px calc(16px + var(--kn)) calc(12px + var(--bw)) 16px}#foot .go{font-size:14.5px;padding:6px 3px 8px}#foot .go svg{width:28px;height:28px;margin-bottom:2px}#board{width:168px;padding:9px 12px 8px}#board h2{font-size:16px}body.m #board li:nth-child(n+4){display:none}.hud .sc{font-size:32px}#pip.kiri{width:22vw}.mid{padding:12px 16px;gap:8px;width:min(720px,calc(100vw - 20px))}.mid h2{font-size:23px}#cal{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:center;column-gap:16px;width:min(780px,calc(100vw - 16px))!important}#cal[hidden]{display:none!important}#cal h2,#cal #calS{grid-column:1/-1}#cal #calS{font-size:14px}#cal #slot{grid-row:span 3}#cal .row{gap:6px}#cal .row button{font-size:13.5px;padding:7px 9px;min-height:40px}#cal #slot canvas,#cal.tgn #slot canvas{height:auto;max-height:48vh;width:auto;max-width:100%}#cal.tgn .lat svg{width:34px}.res>div{padding:8px 12px}.res .big{font-size:30px}.res table{font-size:13px}}
 </style>
+<div id="ringan" class="panel" hidden>Meringankan grafik ikut peranti ni…</div>
 <main id="menu" class="panel">
 <h1>Lari Kampung</h1>
 <div><span class="lbl">Mod permainan</span><div class="seg" id="mode"><button data-v="1">1 pemain</button><button data-v="2">2 pemain</button></div><p class="note" id="modeNote" style="margin-top:6px"></p></div>
@@ -152,16 +163,17 @@ details td:last-child{text-align:right;color:var(--kuning);font-weight:900}
 <div id="who"><span class="lbl">Giliran main</span><ul id="list"></ul></div>
 <p class="err" id="err" hidden></p>
 <details><summary>Cara main dan kiraan markah</summary>
-<p class="note" style="margin-bottom:8px"><b>Isyarat tangan:</b> duduk 0.5 hingga 1.5 meter dari webcam. Buka tapak tangan dengan jari ke atas untuk lompat, jari ke bawah untuk tunduk, ke kiri atau ke kanan untuk pindah satu lorong. Genggam untuk terus lari, dan genggam dulu sebelum ulang isyarat yang sama. Mod 2 pemain: seorang satu tangan, kiri dan kanan skrin.</p>
-<p class="note" style="margin-bottom:8px"><b>Gerak badan:</b> berdiri 2 hingga 3 meter dari webcam, nampak kepala sampai pinggang. Langkah ke kiri atau kanan untuk tukar lorong, balik ke tengah untuk lorong tengah. Dalam paparan webcam ada dua garis: bahu naik ke garis atas untuk lompat batang kelapa, bahu turun bawah garis bawah untuk tunduk bawah ampaian. Babi hutan meluru dari kanan ke kiri: tukar lorong, atau lompat atas dia. Bila dah lama lari, pakcik beca datang dari depan: tukar lorong, beca terlalu tinggi untuk dilompat.</p>
+<p class="note" style="margin-bottom:8px"><b>Isyarat tangan:</b> duduk 0.5 hingga 1.5 meter dari kamera. Buka tapak tangan dengan jari ke atas untuk lompat, jari ke bawah untuk tunduk, ke kiri atau ke kanan untuk pindah satu lorong. Genggam untuk terus lari, dan genggam dulu sebelum ulang isyarat yang sama. Mod 2 pemain: seorang satu tangan, kiri dan kanan skrin.</p>
+<p class="note" style="margin-bottom:8px"><b>Gerak badan:</b> berdiri 2 hingga 3 meter dari kamera, nampak kepala sampai pinggang. Langkah ke kiri atau kanan untuk tukar lorong, balik ke tengah untuk lorong tengah. Dalam paparan kamera ada dua garis: bahu naik ke garis atas untuk lompat batang kelapa, bahu turun bawah garis bawah untuk tunduk bawah ampaian. Babi hutan meluru dari kanan ke kiri: tukar lorong, atau lompat atas dia. Bila dah lama lari, pakcik beca datang dari depan: tukar lorong, beca terlalu tinggi untuk dilompat.</p>
 <table><tr><td>Setiap 1 meter</td><td>1</td></tr><tr><td>Syiling</td><td>10 × kombo</td></tr><tr><td>Durian emas</td><td>100</td></tr><tr><td>Lepas satu halangan</td><td>25</td></tr><tr><td>Lepas babi hutan atau pakcik beca</td><td>50</td></tr><tr><td>Kombo naik setiap 10 syiling</td><td>sampai ×5</td></tr><tr><td>Langgar halangan (mula 5 nyawa)</td><td>−1 nyawa, kombo ×1</td></tr><tr><td>Ambil hati</td><td>+1 nyawa, atau 50 kalau penuh</td></tr></table>
 <p class="note" style="margin-bottom:10px">Kuasa: cili api (laju dan rempuh semua), ×2 (markah berganda), wau (terbang), magnet (tarik syiling), tudung saji (tahan satu langgaran), ubat nyamuk (halau tebuan, +1 nyawa), teh tarik (semua jadi perlahan, mod 1 pemain). Di simpang tiga, pilih lorong kiri atau kanan. Kalau duduk di tengah, langgar pokok dan hilang satu nyawa. Setiap naik tahap, halangan makin rapat dan ada bonus markah. Tebuan makin dekat bila nyawa makin kurang.</p>
 <p class="note" style="margin-bottom:12px">Papan kekunci: anak panah, atau A D W S untuk pemain 1 dalam mod 2 pemain. Telefon: leret skrin.</p></details>
+<div><span class="lbl">Grafik</span><div class="seg tiga" id="mutu"><button data-v="auto">Auto</button><button data-v="0">Ringan</button><button data-v="1">Sedang</button><button data-v="2">Cantik</button></div><p class="note" id="mutuNota" style="margin-top:6px"></p></div>
 <div><label for="sens">Gerak badan: kepekaan kiri dan kanan</label><input id="sens" type="range" min="0.7" max="1.5" step="0.1" value="1" style="width:100%;height:32px;accent-color:#ffc933"></div>
 <div><label for="garis">Gerak badan: jarak garis lompat dan tunduk dari bahu (kiri dekat, kanan jauh)</label><input id="garis" type="range" min="0.2" max="0.7" step="0.05" value="0.35" style="width:100%;height:32px;accent-color:#ffc933"></div>
 <button class="alt" id="wipe">Kosongkan papan markah</button>
-<p class="note" style="order:1">Video webcam diproses dalam browser ini sahaja dan tidak disimpan. Markah disimpan dalam browser ini.</p>
-<div id="foot"><span class="lbl" style="grid-column:1/-1;margin:0">Mula main guna</span><button class="go" id="cam"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="28" cy="8" r="5"/><path d="M26 17l-9 6-6-4M26 17l-3 13 9 6v9M23 30l-6 6-9-1M26 18l7 7 8-2"/></svg>Gerak badan</button><button class="go" id="tgn"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 27V11a3 3 0 0 1 6 0v11V7a3 3 0 0 1 6 0v15V9a3 3 0 0 1 6 0v14V14a3 3 0 0 1 6 0v16c0 9-5 14-12 14-6 0-9-3-12-8l-6-9c-1.500-3 2-5 4-3z"/></svg>Isyarat tangan</button><button class="go alt2" id="key"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="18" y="8" width="12" height="12" rx="3"/><rect x="4" y="25" width="12" height="12" rx="3"/><rect x="18" y="25" width="12" height="12" rx="3"/><rect x="32" y="25" width="12" height="12" rx="3"/></svg>Papan kekunci</button></div>
+<p class="note" style="order:1">Gambar kamera diproses dalam browser ini sahaja dan tidak disimpan. Markah disimpan dalam browser ini.</p>
+<div id="foot"><span class="lbl" style="grid-column:1/-1;margin:0">Mula main guna</span><button class="go" id="cam"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="28" cy="8" r="5"/><path d="M26 17l-9 6-6-4M26 17l-3 13 9 6v9M23 30l-6 6-9-1M26 18l7 7 8-2"/></svg>Gerak badan</button><button class="go" id="tgn"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 27V11a3 3 0 0 1 6 0v11V7a3 3 0 0 1 6 0v15V9a3 3 0 0 1 6 0v14V14a3 3 0 0 1 6 0v16c0 9-5 14-12 14-6 0-9-3-12-8l-6-9c-1.500-3 2-5 4-3z"/></svg>Isyarat tangan</button><button class="go alt2" id="key"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="18" y="8" width="12" height="12" rx="3"/><rect x="4" y="25" width="12" height="12" rx="3"/><rect x="18" y="25" width="12" height="12" rx="3"/><rect x="32" y="25" width="12" height="12" rx="3"/></svg><span id="keyT">Papan kekunci</span></button></div>
 </main>
 
 <style>
@@ -182,13 +194,13 @@ details td:last-child{text-align:right;color:var(--kuning);font-weight:900}
 <section class="mid panel" id="res" hidden><h2 id="resT"></h2><div class="res" id="resB"></div><ol id="rank"></ol><div class="row"><button class="go" id="resGo"></button><button class="alt" id="resX">Balik ke menu</button></div></section>
 <section class="mid panel" id="pau" hidden><h2>Berhenti sekejap</h2><div class="row"><button class="go" id="pauGo">Sambung</button><button class="alt" id="pauCal">Set semula posisi badan</button><button class="alt" id="pauX">Balik ke menu</button></div></section>
 
-<script src="three.min.js"></script><script>skrinMuat(15)</script>
-<script src="bentuk.js"></script>
-<script src="tebuan.js"></script>
-<script src="jalan.js"></script>
-<script src="watak.js"></script>
-<script src="model.js"></script><script>skrinMuat(32)</script><script src="baju.js"></script><script>skrinMuat(60)</script><script src="muka.js"></script><script src="adik.js"></script>
-<script src="kampung.js"></script><script>skrinMuat(64)</script>
-<script src="badan.js"></script>
-<script src="main.js"></script>
+<script src="mutu.js"></script>
+<script>
+/* peranti lemah dan telefon muat turun set watak yang ringan sahaja */
+(() => {
+  const L = [['three.min.js', 14], ['bentuk.js'], ['tebuan.js'], ['jalan.js'], ['watak.js'], [MUTU > 1 ? 'baju.js' : 'ringan.js', 46], ['muka.js'], ['adik.js'], ['kampung.js'], ['badan.js'], ['main.js']]; let k = 2;
+  for (const [f, w = .5] of L) { const s = document.createElement('script'); s.src = f; s.async = false; s.onload = () => skrinMuat(k = Math.min(66, k + w)); document.body.append(s); }
+  if (SENTUH) document.body.classList.add('sentuh');
+})();
+</script>
 </body></html>

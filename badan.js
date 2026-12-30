@@ -139,7 +139,7 @@ const Cam = {
     this.video = video;
     if (!this.stream) {
       if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(), {name: 'NotAllowedError'});
-      this.stream = await navigator.mediaDevices.getUserMedia({video: {width: {ideal: 640}, height: {ideal: 480}, frameRate: {ideal: 60}, facingMode: 'user'}, audio: false});
+      this.stream = await navigator.mediaDevices.getUserMedia({video: {width: {ideal: 640}, height: {ideal: 480}, frameRate: {ideal: self.TEL ? 30 : 60}, facingMode: 'user'}, audio: false});
     }
     video.srcObject = this.stream; await video.play();
   },
@@ -152,7 +152,10 @@ const Cam = {
     if (!this.on || this.busy || v.readyState < 2 || v.currentTime === this.last) return;
     this.last = v.currentTime; this.busy = true; this.sent = now;
     const L = this.kind === 'tangan' ? 512 : 384;
-    createImageBitmap(v, {resizeWidth: L, resizeHeight: Math.round(L * v.videoHeight / v.videoWidth)})
+    const k = L / Math.max(v.videoWidth, v.videoHeight), bw = Math.round(v.videoWidth * k), bh = Math.round(v.videoHeight * k);
+    /* sesetengah telefon tak sokong kecilkan gambar terus: guna kanvas */
+    const kecil = () => { const c = this.kv ??= document.createElement('canvas'); if (c.width !== bw || c.height !== bh) { c.width = bw; c.height = bh; } c.getContext('2d').drawImage(v, 0, 0, bw, bh); return createImageBitmap(c); };
+    (this.guna ? kecil() : createImageBitmap(v, {resizeWidth: bw, resizeHeight: bh}).then(b => { if (b.width === bw) return b; this.guna = true; b.close(); return kecil(); }, () => { this.guna = true; return kecil(); }))
       .then(bmp => this.worker.postMessage({bmp, t: performance.now()}, [bmp])).catch(() => { this.busy = false; });
   },
   result(d) {

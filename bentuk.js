@@ -1,6 +1,9 @@
 /* Bahan kartun + pembina bentuk licin */
 {
-const T3 = THREE, C = T3.ShaderChunk;
+const T3 = THREE, C = T3.ShaderChunk, MU = self.MUTU ?? 2, KL = [.5, .72, 1][MU];
+/* peranti lemah: bentuk bulat guna sisi lebih sedikit */
+const sg = (v, m) => MU > 1 ? v : Math.max(Math.min(v, m), Math.round(v * KL));
+if (MU < 2) for (const [n, f] of Object.entries({TorusGeometry: (r, t, a = 12, b = 48, c) => [r, t, sg(a, 4), sg(b, 9), c], CircleGeometry: (r, a = 32, ...q) => [r, sg(a, 8), ...q], CylinderGeometry: (a, c, h, s = 32, ...q) => [a, c, h, sg(s, 7), ...q], ConeGeometry: (r, h, s = 32, ...q) => [r, h, sg(s, 5), ...q]})) { const A = T3[n]; T3[n] = class extends A { constructor(...a) { super(...f(...a)); } }; }
 // Dunia melengkung: apa yang jauh turun ke bawah ufuk. Peta bayang tidak dilengkungkan.
 C.common += '\nuniform vec2 uBend; uniform float uTime;\n';
 C.project_vertex = `
@@ -85,7 +88,7 @@ function mat(o = {}, sway = 0, rim = .3, turn = 0) {
 
 /* bahan watak: PBR lembut, kulit ada cahaya hangat menembusi tepi bayang */
 function pbr(o = {}, skin = 0, rim = .25, tone = 0) {
-  const m = new T3.MeshStandardMaterial({vertexColors: true, roughness: .8, envMapIntensity: .55, ...o});
+  const {roughness, envMapIntensity, metalness, ...or} = o, m = MU ? new T3.MeshStandardMaterial({vertexColors: true, roughness: .8, envMapIntensity: .55, ...o}) : new T3.MeshLambertMaterial({vertexColors: true, ...or});
   m.onBeforeCompile = s => {
     s.uniforms.uBend = U.uBend; s.uniforms.uTime = U.uTime;
     s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
@@ -93,7 +96,7 @@ function pbr(o = {}, skin = 0, rim = .25, tone = 0) {
         float nl = dot(normal, directionalLights[0].direction);
         outgoingLight += diffuseColor.rgb * vec3(.62, .2, .1) * ${skin.toFixed(2)} * smoothstep(-.6, .05, nl) * (1. - smoothstep(.05, .75, nl));
       #endif
-      ${tone ? 'outgoingLight += reflectedLight.directDiffuse * .16 - reflectedLight.indirectDiffuse * .3;' : ''}
+      ${tone && MU ? 'outgoingLight += reflectedLight.directDiffuse * .16 - reflectedLight.indirectDiffuse * .3;' : ''}
       float rim = pow(1. - max(dot(normalize(vViewPosition), normal), 0.), 3.);
       outgoingLight += rim * ${rim.toFixed(2)} * (diffuseColor.rgb + vec3(.1, .12, .14));
       ${tone ? 'outgoingLight *= ' + tone.toFixed(2) + '; outgoingLight = outgoingLight * (1. + outgoingLight * .12) / (1. + outgoingLight * .36);' : ''}
@@ -106,7 +109,8 @@ const v3 = (x, y, z) => new T3.Vector3(x, y, z);
 /* kotak bucu bulat, normal licin */
 function rbox(w, h, d, r = .06) {
   r = Math.min(r, w / 2, h / 2, d / 2);
-  const q = Math.min(w, h, d) < .2 ? 3 : 6, c = q === 3 ? [-1, 0, 0, 1] : [-1, -.55, 0, 0, 0, .55, 1], sg = q === 3 ? [-1, -1, 1, 1] : [-1, -1, -1, 0, 1, 1, 1];
+  if (!MU && Math.min(w, h, d) < .3) return new T3.BoxGeometry(w, h, d);
+  const q = Math.min(w, h, d) < (MU ? .2 : .5) ? 3 : 6, c = q === 3 ? [-1, 0, 0, 1] : [-1, -.55, 0, 0, 0, .55, 1], sg = q === 3 ? [-1, -1, 1, 1] : [-1, -1, -1, 0, 1, 1, 1];
   const g = new T3.BoxGeometry(1, 1, 1, q, q, q), p = g.attributes.position, n = g.attributes.normal, v = v3();
   for (let i = 0; i < p.count; i++) {
     const k = [p.getX(i), p.getY(i), p.getZ(i)].map(a => Math.round((a + .5) * q)), hf = [w, h, d].map(a => a / 2 - r);
@@ -116,12 +120,13 @@ function rbox(w, h, d, r = .06) {
   }
   return g;
 }
-const ball = (r = 1, a = 20, b = 14) => new T3.SphereGeometry(r, a, b);
-const caps = (r, l, a = 14) => new T3.CapsuleGeometry(r, l, a > 8 ? 6 : 3, a);
+const ball = (r = 1, a = 20, b = 14) => new T3.SphereGeometry(r, sg(a, 6), sg(b, 4));
+const caps = (r, l, a = 14) => new T3.CapsuleGeometry(r, l, sg(a > 8 ? 6 : 3, 2), sg(a, 6));
 const plank = (w, h, d) => new T3.BoxGeometry(w, h, d);
-const lathe = (pts, s = 24) => new T3.LatheGeometry(new T3.SplineCurve(pts.map(p => new T3.Vector2(...p))).getPoints(pts.length * 5), s);
+const lathe = (pts, s = 24) => new T3.LatheGeometry(new T3.SplineCurve(pts.map(p => new T3.Vector2(...p))).getPoints(sg(pts.length * 5, pts.length)), sg(s, 8));
 /* tiub melengkung yang boleh menirus */
 function tube(pts, rad, seg = 16, side = 10) {
+  seg = pts.length < 3 && rad.length < 3 ? Math.min(seg, 1 + (MU << 3)) : sg(seg, Math.max(4, rad.length)); side = sg(side, 5);
   const curve = new T3.CatmullRomCurve3(pts.map(p => v3(...p))), g = new T3.TubeGeometry(curve, seg, 1, side), p = g.attributes.position, c = v3(), q = v3();
   for (let i = 0; i <= seg; i++) {
     const t = i / seg; curve.getPointAt(t, c);
@@ -132,6 +137,7 @@ function tube(pts, rad, seg = 16, side = 10) {
 }
 /* pelepah: lengkung ke bawah, lipatan di tengah */
 function leaf(len, wid, droop, fold = .35, seg = 10, notch = 0) {
+  seg = sg(seg, 2); if (notch && seg % 2) seg++;
   const pos = [], idx = [];
   for (let i = 0; i <= seg; i++) {
     const t = i / seg, a = t * droop, z = len * (droop ? Math.sin(a) / droop : t), y = len * (droop ? (Math.cos(a) - 1) / droop : 0);
@@ -169,8 +175,14 @@ class Build {
 const grp = (...c) => { const g = new T3.Group(); c.length && g.add(...c); return g; };
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const pick = a => a[Math.floor(Math.random() * a.length)], rnd = (a, b) => a + Math.random() * (b - a);
+/* bayang tompok: ganti peta bayang pada peranti lemah */
+let tk; function tompok() {
+  if (tk) return tk; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 4, 32, 32, 31); g.addColorStop(0, 'rgba(50,30,20,.50)'); g.addColorStop(.55, 'rgba(50,30,20,.36)'); g.addColorStop(1, 'rgba(50,30,20,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  const t = new T3.CanvasTexture(c); t.colorSpace = T3.SRGBColorSpace; const bahan = turn => { const m = new T3.MeshBasicMaterial({map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}); m.onBeforeCompile = s => { s.uniforms.uBend = U.uBend; s.uniforms.uTime = U.uTime; if (turn) { s.uniforms.uTurn = U.uTurn; s.uniforms.uVid = U.uVid; s.vertexShader = TURN + s.vertexShader; } }; m.customProgramCacheKey = () => 'tompok' + turn; return m; };
+  const g2 = new T3.PlaneGeometry(2, 2); g2.rotateX(-Math.PI / 2); return tk = {g: g2, dunia: bahan(1), watak: bahan(0)};
+}
 /* spring: ayunan rambut, kain, hempasan badan */
 class Spring { constructor(k = 120, c = 12, x = 0) { this.k = k; this.c = c; this.x = x; this.v = 0; } step(to, dt) { this.v += ((to - this.x) * this.k - this.v * this.c) * dt; return this.x += this.v * dt; } }
 
-self.Bentuk = {U, ROT, depthT, ramp, mat, pbr, rbox, plank, ball, caps, lathe, tube, leaf, Build, grp, damp, pick, rnd, Spring, v3};
+self.Bentuk = {U, ROT, depthT, ramp, mat, pbr, rbox, plank, ball, caps, lathe, tube, leaf, Build, grp, damp, pick, rnd, Spring, v3, sg, MU, tompok, fasa: {bayang: false}};
 }

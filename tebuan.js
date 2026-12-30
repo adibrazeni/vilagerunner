@@ -15,7 +15,7 @@ function sayap() { const b = B(); for (const s of [1, -1]) b.add(ball(.1, 14, 8)
 
 /* sekawan tebuan: setiap ekor kejar titik sendiri di sekeliling sasaran */
 class Kawan {
-  constructor(scene, n = 13) {
+  constructor(scene, n = [8, 11, 13][Bentuk.MU]) {
     this.n = n; this.m = new THREE.InstancedMesh(badan(), solid, n); this.wm = new THREE.InstancedMesh(sayap(), mat({side: THREE.DoubleSide, transparent: true, opacity: .62, depthWrite: false}, 0, .5), n);
     for (const m of [this.m, this.wm]) { m.frustumCulled = false; scene.add(m); } this.t = rnd(0, 9); this.on = false;
     this.a = Array.from({length: n}, (_, i) => ({p: new THREE.Vector3(0, -30, 0), v: new THREE.Vector3(), a: i * 2.4, r: .55 + .45 * ((i * .618) % 1), k: rnd(.7, 1.3), s: rnd(.95, 1.35), y: 0}));

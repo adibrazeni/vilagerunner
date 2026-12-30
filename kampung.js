@@ -1,15 +1,15 @@
 /* Scenery kampung, binatang, halangan dan syiling */
 {
-const {depthT, U, mat: mat0, rbox, plank, ball, caps, lathe, tube, leaf, Build, grp, pick, rnd, damp} = Bentuk;
+const {depthT, U, mat: mat0, rbox, plank, ball, caps, lathe, tube, leaf, Build, grp, pick, rnd, damp, MU, tompok, fasa} = Bentuk;
 const mat = (o, sway, rim) => mat0(o, sway, rim, 1), {JENIS, TEX, GTEX, Jalur, tanahLuas, Simpang, Kambing, Motor, Buah, geo: JG} = Jalan;
-const LANE = 2.1, AHEAD = 118, S = Math.sin, CO = Math.cos;
+const LANE = 2.1, AHEAD = [88, 104, 118][MU], JAUH = [58, 84, 200][MU], S = Math.sin, CO = Math.cos;
 const solid = mat({}, 0, .22), dbl = mat({side: THREE.DoubleSide}, 0, .22), plant = mat({side: THREE.DoubleSide}, 1, .28), cloth = mat({side: THREE.DoubleSide}, 2, .2);
 const B = ao => new Build(ao);
 
 /* ---------- tekstur ---------- */
 function canvasTex(w, h, draw, rx = 1, ry = 1) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = [2, 4, 8][MU]; return t;
 }
 const wrapBlob = (x, w, h, px, py, rx, ry, a, fill) => { x.fillStyle = fill; for (const oy of [-h, 0, h]) { x.beginPath(); x.ellipse(px, py + oy, rx, ry, a, 0, 7); x.fill(); } };
 const roadTex = canvasTex(1024, 1024, (x, w, h) => {
@@ -34,8 +34,8 @@ function kelapa() {
   const b = B(.2), top = [.9, 6.4, 0], pts = [[0, 0, 0], [.1, 1.6, 0], [.45, 3.9, 0], top];
   b.add(tube(pts, [.3, .19, .16, .14], 22, 12), '#8d7257', [0, 0, 0], [0, 0, 0], 1, '#b59a78');
   const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)));
-  for (let i = 1; i < 14; i++) { const p = c.getPointAt(i / 14.5); b.add(new THREE.TorusGeometry(.205 - i * .0045, .022, 6, 14), '#75593f', [p.x, p.y, p.z], [Math.PI / 2, 0, 0]); }
-  for (let r = 0; r < 2; r++) for (let i = 0; i < 9; i++) b.add(leaf(2.9 - r * .5, .42, 1.55 - r * .75, .55, 16, .45), r ? '#8cc63f' : '#4f9a35', top, [r ? -.55 : -.12, i * Math.PI * 2 / 9 + r * .35, 0, 'YXZ'], 1, r ? '#a6d64f' : '#6bb33f');
+  for (let i = 1; i < 14; i += MU ? 1 : 3) { const p = c.getPointAt(i / 14.5); b.add(new THREE.TorusGeometry(.205 - i * .0045, .022, 6, 14), '#75593f', [p.x, p.y, p.z], [Math.PI / 2, 0, 0]); }
+  for (let r = 0; r < 2; r++) for (let i = 0; i < 9; i += MU || !r ? 1 : 2) b.add(leaf(2.9 - r * .5, .42, 1.55 - r * .75, .55, 16, .45), r ? '#8cc63f' : '#4f9a35', top, [r ? -.55 : -.12, i * Math.PI * 2 / 9 + r * .35, 0, 'YXZ'], 1, r ? '#a6d64f' : '#6bb33f');
   for (let i = 0; i < 6; i++) b.add(ball(.19, 14, 10), i % 2 ? '#d58a2b' : '#7fa53a', [top[0] + S(i * 1.05) * .28, top[1] - .2 - (i % 2) * .1, CO(i * 1.05) * .28], [0, 0, 0], [1, 1.15, 1]);
   return b.geo();
 }
@@ -46,7 +46,7 @@ function pisang() {
     for (let i = 0; i < 6; i++) b.add(leaf(1.75 * k, .33 * k, 1.25, .25, 12), i % 2 ? '#5fae3a' : '#79c243', [x, k * 1.95, z], [-.75 - (i % 3) * .14, i * 1.07 + k, 0, 'YXZ'], 1, '#93d153');
   }
   b.add(tube([[0, 1.9, 0], [.3, 1.95, .1], [.42, 1.45, .14]], [.04, .03], 8, 8), '#8aa24a');
-  for (let r = 0; r < 3; r++) for (let i = 0; i < 7; i++) { const a = i * .9; b.add(caps(.035, .13, 8), '#f4cf3a', [.42 + S(a) * .1, 1.62 - r * .15, .14 + CO(a) * .1], [CO(a) * .6, 0, -S(a) * .6]); }
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 7; i += MU ? 1 : 2) { const a = i * .9; b.add(caps(.035, .13, 8), '#f4cf3a', [.42 + S(a) * .1, 1.62 - r * .15, .14 + CO(a) * .1], [CO(a) * .6, 0, -S(a) * .6]); }
   b.add(ball(.08, 12, 10), '#8e2f5c', [.43, 1.14, .14], [0, 0, 0], [1, 1.7, 1]);
   return b.geo();
 }
@@ -54,7 +54,7 @@ function rendang(fruit) {                                         // pokok renda
   const b = B(.2); b.add(tube([[0, 0, 0], [.06, .9, 0], [-.05, 1.9, .05]], [.27, .17, .15], 8, 12), '#7a5638');
   for (const s of [1, -1]) b.add(tube([[0, 1.3, 0], [s * .5, 1.9, .1], [s * .8, 2.4, .1]], [.1, .06], 8, 8), '#7a5638');
   for (const [x, y, z, r, c] of [[0, 3.1, 0, 1.15, '#62a83a'], [.95, 2.6, .2, .85, '#519833'], [-.95, 2.65, .1, .88, '#579f36'], [.1, 2.55, .85, .8, '#5ba337'], [0, 2.6, -.8, .85, '#4c9130'], [.45, 3.75, .1, .7, '#79bd44'], [-.5, 3.6, .25, .68, '#72b741']]) b.add(ball(r, 20, 14), c, [x, y, z], [0, 0, 0], [1, .86, 1], '#8fcf50');
-  if (fruit) for (let i = 0; i < 26; i++) { const a = i * 2.4, y = 2.1 + (i % 7) * .27, r = 1.72 - Math.abs(y - 2.7) * .45; b.add(ball(.1, 7, 5), '#e2332c', [S(a) * r, y, CO(a) * r]); }
+  if (fruit) for (let i = 0; i < 26; i += MU ? 1 : 2) { const a = i * 2.4, y = 2.1 + (i % 7) * .27, r = 1.72 - Math.abs(y - 2.7) * .45; b.add(ball(.1, 7, 5), '#e2332c', [S(a) * r, y, CO(a) * r]); }
   return b.geo();
 }
 function semak() { const b = B(.3); for (const [x, z, r, c] of [[0, 0, .5, '#5ba337'], [.5, .1, .38, '#6bb33f'], [-.45, .12, .4, '#519833'], [.1, .35, .34, '#79bd44']]) b.add(ball(r, 16, 12), c, [x, r * .62, z], [0, 0, 0], [1, .85, 1], '#92d154'); for (let i = 0; i < 9; i++) b.add(ball(.055, 8, 6), pick(['#ff5a4d', '#ff8fb0', '#fff1c4']), [S(i * 2.2) * .5, .42 + (i % 3) * .12, .2 + CO(i * 2.2) * .3]); return b.geo(); }
@@ -94,7 +94,8 @@ function tiang() { const b = B(.2); b.add(tube([[0, 0, 0], [0, 6.2, 0]], [.13, .
 function sawah() {
   const b = B(0), W = 11, L = 12; b.add(new THREE.PlaneGeometry(W, L, 1, 6), '#8fb7a6', [0, .03, 0], [-Math.PI / 2, 0, 0]);
   for (const s of [1, -1]) b.add(rbox(W + .5, .34, .5, .16), '#a8763f', [0, .1, s * L / 2]).add(rbox(.5, .34, L + .5, .16), '#a8763f', [s * W / 2, .1, 0]);
-  for (let i = 0; i < 15; i++) for (let j = 0; j < 16; j++) { const x = -W / 2 + .6 + i * .7, z = -L / 2 + .6 + j * .72; for (let k = 0; k < 4; k++) b.add(leaf(.78, .055, .9, .2, 3), pick(['#a5cf3c', '#c3dc4a', '#8cc03a']), [x + rnd(-.1, .1), 0, z + rnd(-.1, .1)], [-1.2, k * 1.6 + i, 0, 'YXZ'], 1, k % 2 ? '#e6d65a' : '#bfe04f'); }
+  const [ni, nj, nk, tb] = [[9, 9, 3, .1], [12, 12, 3, .075], [15, 16, 4, .055]][MU];
+  for (let i = 0; i < ni; i++) for (let j = 0; j < nj; j++) { const x = -W / 2 + .6 + i * 9.8 / (ni - 1), z = -L / 2 + .6 + j * 10.8 / (nj - 1); for (let k = 0; k < nk; k++) b.add(leaf(.78, tb, .9, .2, 3), pick(['#a5cf3c', '#c3dc4a', '#8cc03a']), [x + rnd(-.1, .1), 0, z + rnd(-.1, .1)], [-1.2, k * 1.6 + i, 0, 'YXZ'], 1, k % 2 ? '#e6d65a' : '#bfe04f'); }
   return b.geo();
 }
 function kolam() { const b = B(0), g = new THREE.CircleGeometry(1, 40); b.add(g, '#a9793f', [0, .02, 0], [-Math.PI / 2, 0, 0], [3.3, 4.4, 1]).add(g, '#55b7c4', [0, .04, 0], [-Math.PI / 2, 0, 0], [3, 4.1, 1]).add(g, '#7fd2d6', [-.3, .05, .3], [-Math.PI / 2, 0, 0], [2.2, 3.1, 1]).add(g, '#a5e3df', [-.6, .06, .6], [-Math.PI / 2, 0, .3], [1, 1.5, 1]);
@@ -216,11 +217,13 @@ class Beca {
 let CV = 0;                                                         // id cabang: 0 = semua pemain nampak
 class Pool {
   constructor(geo, m, n, shadow = true) {
-    this.m = new THREE.InstancedMesh(geo, m, n); this.v = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); geo.setAttribute('aVid', this.v); this.m.customDepthMaterial = depthT; this.m.frustumCulled = false; this.m.castShadow = shadow; this.m.receiveShadow = m !== plant && m !== cloth; this.n = n; this.a = []; this.m.count = 0;
+    this.m = new THREE.InstancedMesh(geo, m, n); this.v = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); geo.setAttribute('aVid', this.v); this.m.customDepthMaterial = depthT; this.m.frustumCulled = false; this.m.castShadow = shadow; this.m.receiveShadow = m !== plant && m !== cloth; this.n = n; this.a = []; this.k = this.kb = 0; const p = this; Object.defineProperty(this.m, 'count', {get: () => fasa.bayang ? p.kb : p.k, set: v => { p.k = p.kb = v; }});
   }
   put(x, d, ry = 0, s = 1, y = 0) { M.compose(P.set(x, y, -d), Q.setFromEuler(E.set(0, ry, 0)), typeof s === 'number' ? V.setScalar(s) : V.set(...s)); const o = {p: this, m: M.clone(), x, d, ry, s, y, v: CV}; this.a.push(o); this.dirty = true; return o; }
   /* hantar hanya yang berada dekat pemain */
-  pack(lo, hi, vids) { this.a = this.a.filter(o => o.d > lo && (!o.v || vids.has(o.v))); let k = 0; for (const o of this.a) { if (o.d > hi || k >= this.n) continue; this.m.setMatrixAt(k, o.m); this.v.setX(k++, o.v); } this.m.count = k; this.m.instanceMatrix.needsUpdate = this.v.needsUpdate = true; this.dirty = false; }
+  pack(lo, hi, vids, D = 0, nampak = lo) {
+    hi = Math.min(hi, D + (this.had || 999)); this.a = this.a.filter(o => o.d > lo && (!o.v || vids.has(o.v))); let k = 0; const a = this.a, isi = o => { this.m.setMatrixAt(k, o.m); this.v.setX(k++, o.v); }, dekat = o => o.d > D - 16 && o.d < D + 34;
+    for (const o of a) if (k < this.n && o.d <= hi && dekat(o)) isi(o); this.kb = k; for (const o of a) if (k < this.n && o.d <= hi && o.d > nampak && !dekat(o)) isi(o); this.k = k; this.m.instanceMatrix.needsUpdate = this.v.needsUpdate = true; this.dirty = false; }
 }
 const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3();
 class Dunia {
@@ -237,12 +240,14 @@ class Dunia {
       balak: q(balak(7.2), solid, 10), balakS: q(balak(1.9), solid, 16), ampaian: q(ampaian(), solid, 10), kain: q(kainJemur(), cloth, 10), kereta: q(kereta(), dbl, 12), guni: q(guni(), solid, 12),
       k0: q(JG.kedai('#f3c46b', '#c9503a', '#8d3b2c', '#e8402f'), dbl, 10), k1: q(JG.kedai('#8fd0c0', '#2a7f8c', '#3b5a68', '#1f8fd6'), dbl, 10), k2: q(JG.kedai('#f0a99a', '#8a4fa8', '#5a3c70', '#8a4fc9'), dbl, 10), lampu: q(JG.lampu(), solid, 20), batu: q(JG.batu(4), solid, 34), batu1: q(JG.batu(1), solid, 40), buluh: q(JG.buluh(), plant, 20), perahu: q(JG.perahu(), solid, 10), payung: q(JG.payung(), dbl, 16),
       lumpur: q(JG.lumpur(), solid, 10, false), titi: q(JG.jambatan(), solid, 6, false)};
+    if (MU < 2) for (const [k, v] of Object.entries({semak: 62, rumput: 40, pagar: 70, pisang: 74, lampu: 80, batu1: 60, wakaf: 80})) this.p[k].had = v * (MU ? 1.25 : 1);
+    if (!MU) { const t = tompok(), g = t.g.clone(); this.tv = new THREE.InstancedBufferAttribute(new Float32Array(150), 1); g.setAttribute('aVid', this.tv); this.tm = new THREE.InstancedMesh(g, t.dunia, 150); this.tm.frustumCulled = false; this.tm.renderOrder = 1.5; this.w.add(this.tm); }
     this.zoo = {ayam: [], itik: [], lembu: []};
     const kinds = ['merah', 'putih', 'hitam', 'merah', 'kuning', 'kuning', 'kuning']; for (let i = 0; i < 21; i++) { const k = kinds[i % 7]; this.zoo.ayam.push(new Ayam(k, k === 'kuning' ? .5 : rnd(1.15, 1.4))); }
     for (let i = 0; i < 14; i++) { const a = new Itik(i % 3 === 2); a.g.scale.setScalar(1.25); this.zoo.itik.push(a); } for (let i = 0; i < 22; i++) this.zoo.lembu.push(new Lembu(i % 3 === 1));
     this.zoo.babi = []; for (let i = 0; i < 4; i++) { const a = new Babi(); a.g.scale.setScalar(1.22); this.zoo.babi.push(a); } this.zoo.beca = [new Beca(), new Beca()]; this.zoo.kambing = Array.from({length: 12}, (_, i) => { const a = new Kambing(i % 3); a.g.scale.setScalar(1.3); return a; }); this.zoo.motor = [new Motor(), new Motor()]; this.zoo.buah = Array.from({length: 5}, () => new Buah()); this.zi = {ayam: 0, itik: 0, lembu: 0, babi: 0, beca: 0, kambing: 0, motor: 0, buah: 0}; for (const k in this.zoo) for (const a of this.zoo[k]) { a.g.position.z = 1e4; a.g.visible = a.on = false; a.g.traverse(o => { o.frustumCulled = false; if (o.isMesh) o.customDepthMaterial = depthT; }); this.w.add(a.g); }
     /* syiling */
-    const cb = B(0).add(new THREE.LatheGeometry([[0, -.05], [.225, -.05], [.245, -.078], [.3, -.078], [.335, -.045], [.335, .045], [.3, .078], [.245, .078], [.225, .05], [0, .05]].map(p => new THREE.Vector2(...p)), 26), '#ffc21f', [0, 0, 0], [Math.PI / 2, 0, 0]); for (const s of [1, -1]) for (let i = 0; i < 5; i++) { const a = i * Math.PI * .4; cb.add(ball(.052, 7, 5), '#fff0a0', [S(a) * .085, CO(a) * .085, s * .058], [0, 0, -a], [.8, 1.5, .35]); }
+    const cb = B(0).add(new THREE.LatheGeometry([[0, -.05], [.225, -.05], [.245, -.078], [.3, -.078], [.335, -.045], [.335, .045], [.3, .078], [.245, .078], [.225, .05], [0, .05]].map(p => new THREE.Vector2(...p)), [12, 18, 26][MU]), '#ffc21f', [0, 0, 0], [Math.PI / 2, 0, 0]); for (const s of [1, -1]) for (let i = 0; i < 5; i++) { const a = i * Math.PI * .4; cb.add(ball(.052, 7, 5), '#fff0a0', [S(a) * .085, CO(a) * .085, s * .058], [0, 0, -a], [.8, 1.5, .35]); }
     this.coinM = new THREE.InstancedMesh(cb.geo(), mat({}, 0, .9), 180);
     const du = B(0).add(ball(.32, 22, 16), '#f6b81c', [0, 0, 0], [0, 0, 0], [.95, 1.15, .95], '#ffe25a').add(tube([[0, .34, 0], [.02, .47, 0]], [.045, .06], 4, 8), '#8a5a34'); for (let i = 0; i < 70; i++) { const y = 1 - (i + .5) / 35, r = Math.sqrt(1 - y * y), a = i * 2.39996, n = new THREE.Vector3(CO(a) * r, y, S(a) * r), qn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n), e = new THREE.Euler().setFromQuaternion(qn); du.add(new THREE.ConeGeometry(.055, .13, 7), i % 2 ? '#ffd23f' : '#e59a12', [n.x * .33, n.y * .4, n.z * .33], [e.x, e.y, e.z]); }
     this.durM = new THREE.InstancedMesh(du.geo(), mat({}, 0, .9), 6);
@@ -263,11 +268,20 @@ class Dunia {
     hill(250, 24, '#8fc3cf', '#cfe0c4', 15, 1); hill(215, 11, '#6fae9a', '#cbd9a2', 9, 1.4); hill(180, 1, '#5c9c4c', '#a9c968', 6, 2.2);
     const cb = B(0); for (const [x, y, r] of [[0, 0, 7], [8, -1, 5.5], [-8, -1.5, 5], [3, 3, 5.5], [-4, 2.4, 4.5], [14, -2.5, 3.6], [-14, -2.8, 3.2]]) cb.add(ball(r, 20, 14), '#e8f1f2', [x, y, 0], [0, 0, 0], [1.15, .8, .8], '#ffffff'); const cm = new THREE.MeshBasicMaterial({vertexColors: true, fog: false}), cg = cb.geo(); this.clouds = [[-95, 74, -235, 1], [60, 88, -240, 1.35], [135, 60, -230, .85], [-10, 112, -245, 1.1], [-170, 98, -230, 1.2], [230, 80, -60, 1.1], [235, 100, 70, 1], [-235, 84, -20, 1.2], [-220, 70, 110, .9], [40, 86, 235, 1.2], [-90, 100, 225, 1]].map(([x, y, z, s2]) => { const c = new THREE.Mesh(cg, cm); c.position.set(x, y, z); c.scale.setScalar(s2); c.lookAt(0, y, 0); this.bd.add(c); return c; });
   }
+  /* tompok bayang bawah pokok, rumah, halangan dan binatang yang dekat */
+  tompokkan() {
+    const T = Dunia.TOMPOK, m = this.tm, D = this.dist; let n = 0; const isi = (x, z, a, b, ry, v) => { if (n >= 150) return; M.compose(P.set(x + a * .18, .022, z - a * .1), Q.setFromEuler(E.set(0, ry, 0)), V.set(a, 1, b)); m.setMatrixAt(n, M); this.tv.setX(n++, v); };
+    for (const k in T.p) { const [a, b] = T.p[k]; for (const o of this.p[k].a) if (o.d > D - 6 && o.d < D + 52 && o.y > -1) { const s = typeof o.s === 'number' ? o.s : 1; isi(o.x, -o.d, a * s, b * s, o.ry, o.v); } }
+    for (const k in T.z) { const [a, b] = T.z[k]; for (const o of this.zoo[k]) if (o.on && !o.swim) { const g = o.g, z = g.position.z + D; if (z < 6 && z > -52) isi(g.position.x, g.position.z, a * g.scale.x, b * g.scale.x, g.rotation.y, o.v || 0); } }
+    m.count = n; m.instanceMatrix.needsUpdate = this.tv.needsUpdate = true;
+  }
   animal(k, x, d, ry, o = {}) { const a = this.zoo[k][this.zi[k]++ % this.zoo[k].length]; a.g.visible = a.on = true; a.v = CV; a.x = x; a.d = d; a.ry = ry; a.sd = Math.sign(x) || 1; a.g.position.set(x, 0, -d); a.g.rotation.y = ry; Object.assign(a, {swim: 0, graze: 0, look: 0, flee: 0}, o); return a; }
   reset() { this.sceneD = Math.floor(this.dist / 14) * 14 - 56; this.poleD = this.dist - 28; while (this.sceneD < this.dist + AHEAD) this.side(); this.obs = []; this.coins = []; }
   /* mula semula di kampung untuk giliran baru */
   fresh() { this.J = null; this.base = {type: 'tanah', vid: 0, sea: 0}; this.vars = [this.base]; for (const k in this.p) { this.p[k].a = []; } for (const k in this.zoo) for (const a of this.zoo[k]) a.g.visible = a.on = false; this.reset(); this.pack(); }
-  pack() { const v = new Set(this.vars.map(q => q.vid)); if (this.J) { v.add(this.J.L.vid); v.add(this.J.R.vid); for (const q of this.J.old) v.add(q.vid); } this.vids = v; for (const k in this.p) this.p[k].pack(this.dist - 62, this.dist + AHEAD + 10, v); }
+  pack() { const v = new Set(this.vars.map(q => q.vid)); if (this.J) { v.add(this.J.L.vid); v.add(this.J.R.vid); for (const q of this.J.old) v.add(q.vid); } this.vids = v; for (const k in this.p) this.p[k].pack(this.dist - 62, this.dist + AHEAD + 10, v, this.dist, this.belakang()); }
+  /* masa lari, barang yang dah lama lepas di belakang tak perlu dilukis */
+  belakang() { return this.dist - (this.lari && !this.J ? 18 : 62); }
   planJ(used) {
     const all = ['tanah', 'tar', 'kerikil', 'pasir'].filter(t => !used.includes(t)).sort(() => Math.random() - .5); if (all.length < 2) all.push(...['tanah', 'tar', 'kerikil', 'pasir'].filter(t => !all.includes(t)));
     const mk = (type, dir) => ({type, dir, vid: ++this.vn, sea: type === 'pasir' ? -dir : 0}); this.J = {d: this.sceneD + 42, L: mk(all[0], -1), R: mk(all[1], 1), old: this.vars}; this.sim.set(this.J.L, this.J.R, v => (this.tx2 ??= {})[v] ??= (() => { const t = this.tex(v).clone(); t.repeat.set(1, 1); t.offset.set(0, 0); t.needsUpdate = true; return t; })());
@@ -281,7 +295,7 @@ class Dunia {
   blok(d, s, v, tight) {
     const p = this.p, L = 14, X = q => s * q, Z = q => d + q, face = s > 0 ? -Math.PI / 2 : Math.PI / 2, R = () => rnd(0, 6), last = 'l' + s + v.vid; let k;
     const choose = a => { do k = pick(a); while (k === this[last] && a.length > 1); this[last] = k; return k; };
-    if (v.type !== 'pasir') { const n = v.type === 'tar' ? 2 : 5; for (let i = 0; i < n; i++) p.rumput.put(X(rnd(4.1, 5)), Z(rnd(0, L)), R(), rnd(.7, 1.3)); for (let i = 0; i < 3; i++) p.rumput.put(X(rnd(5, 14)), Z(rnd(0, L)), R(), rnd(1, 1.7)); }
+    if (v.type !== 'pasir') { const n = v.type === 'tar' ? 2 : MU ? 5 : 3; for (let i = 0; i < n; i++) p.rumput.put(X(rnd(4.1, 5)), Z(rnd(0, L)), R(), rnd(.7, 1.3)); for (let i = 0; i < 3; i++) p.rumput.put(X(rnd(5, 14)), Z(rnd(0, L)), R(), rnd(1, 1.7)); }
     if (v.sea === s) {                                              // tepi laut
       k = choose(['perahu', 'payung', 'kelapa', 'batu']); p.kelapa.put(X(6.2), Z(rnd(1, 4)), s > 0 ? 0 : Math.PI, rnd(.85, 1.1)); if (k === 'perahu') p.perahu.put(X(8.6), Z(8), rnd(-.6, .6) + 1.2, 1.15); else if (k === 'payung') { p.payung.put(X(6.9), Z(7), s > 0 ? 0 : Math.PI, 1); p.payung.put(X(7), Z(11.5), s > 0 ? 0 : Math.PI, .95); } else if (k === 'batu') { p.batu.put(X(8.4), Z(9), R(), 1); p.batu1.put(X(6), Z(12), R(), .7); } else p.kelapa.put(X(7.2), Z(10), R(), 1.15);
       if (Math.random() < .3) p.perahu.put(X(rnd(17, 30)), Z(rnd(0, 14)), R(), 1.3, -.15); return;
@@ -343,12 +357,12 @@ class Dunia {
     this.dist += speed * dt; const D = this.dist; this.w.position.z = D; U.uTime.value += dt;
     const oy = (D / 10) % 1; for (const t of [roadTex, TEX.tar, TEX.kerikil, TEX.pasir]) { t.offset.y = oy; t.repeat.set(1, 21); } this.seaT.repeat.set(1, 8.75); this.seaT.offset.y = (D / 24 + U.uTime.value * .02) % 1; this.sim.step(dt); this.clouds.forEach((c, i) => c.position.x += dt * (.5 + i * .12));
     if (this.sceneD < D + AHEAD) this.side(); if (playing) { if (!this.J && time > this.tJ) this.planJ(this.used || ['tanah']); while (this.rowD < D + AHEAD) this.row(plan); }
-    for (const o of this.obs) this.gerak(o, dt, speed, D);
+    this.lari = playing; for (const o of this.obs) this.gerak(o, dt, speed, D);
     for (const o of this.obs) if (o.beca && !o.fl) { const r = o.beca, z = o.d - D; if (z < 80 && z > -9 && speed > 1) { if (!r.v) { r.v = 4.6; r.said = 0; } o.d -= r.v * dt; r.d = o.d; r.g.position.set(r.x + .12 * S(U.uTime.value * 1.7), 0, -o.d); if (!r.said && z / (speed + r.v) < 2.6) { r.said = 1; this.onBeca?.(); } } else if (speed <= 1) r.v = 0; }
     this.flings(dt); for (const o of this.obs) if (o.type === 'babi') this.babi(o, dt, speed);
     this.obs = this.obs.filter(o => o.d > D - 6 || o.type === 'motor' && !o.end); this.coins = this.coins.filter(c => c.d > D - 5);
     for (const k in this.zoo) for (const a of this.zoo[k]) { const z = a.g.position.z + D; if (z > 14 && a.on && !(k === 'motor')) a.g.visible = a.on = false; else if (a.on) a.tick(dt, z); }
-    this.pt = (this.pt || 0) - dt; let dirty = this.pt <= 0; if (!dirty) for (const k in this.p) if (this.p[k].dirty) this.p[k].pack(D - 62, D + AHEAD + 10, this.vids); if (dirty) { this.pt = .2; this.pack(); }
+    this.pt = (this.pt || 0) - dt; let dirty = this.pt <= 0; if (!dirty) for (const k in this.p) if (this.p[k].dirty) this.p[k].pack(D - 62, D + AHEAD + 10, this.vids, D, this.belakang()); if (dirty) { this.pt = .2; this.pack(); } if (this.tm) this.tompokkan();
   }
   gerak(o, dt, speed, D) {
     if (o.fl) return; const z = o.d - D, eta = z / Math.max(6, speed);
@@ -368,7 +382,7 @@ class Dunia {
     set(this.road[0], A, -psi, 1, road); set(this.sea[0], A, -psi, 1, sea); this.sea[0].o.scale.x = A.sea || 1; this.sea[0].o.position.x = (A.sea || 1) * 56.5; if (C) { set(this.road[1], C, th - psi, -1, road); set(this.sea[1], C, th - psi, -1, {...sea, w: 1}); this.sea[1].o.scale.x = C.sea || 1; this.sea[1].o.position.x = (C.sea || 1) * 56.5; } else this.road[1].o.visible = this.sea[1].o.visible = false;
     const g = this.grass; g.material.map = this.gtex(A.type); g.u.uM2.value = this.gtex((C || A).type); const e = dir ? Math.abs(psi) / (Math.PI / 2) : 0; g.u.uMix.value = e * e * (3 - 2 * e); g.u.uG.value.set(p?.gx || 0, p ? p.gz : -(this.dist % 8), Math.cos(-r), Math.sin(-r)); this.bd.rotation.y = r;
     this.sim.g.visible = !!J && zJ > -125 && zJ < 40; if (J) this.sim.pose(zJ, psi, dir, tr?.late);
-    for (const k in this.zoo) for (const a of this.zoo[k]) a.g.visible = a.on && (!a.v || a.v === (J && a.d > J.d ? C?.vid : A.vid));
+    for (const k in this.zoo) for (const a of this.zoo[k]) a.g.visible = a.on && a.g.position.z + this.dist > -JAUH && (!a.v || a.v === (J && a.d > J.d ? C?.vid : A.vid));
   }
   /* semua pemain dah lepas simpang: jalan baru jadi jalan biasa */
   doneJ(ps) { const J = this.J, u = [...new Set(ps.map(p => p.tr.dir < 0 ? J.L : J.R))]; for (const p of ps) { p.jal = p.tr.dir < 0 ? J.L : J.R; p.yaw += p.tr.dir * Math.PI / 2; p.tr = null; } this.vars = u; this.base = u[0]; this.J = null; this.used = u.map(q => q.type); this.pack(); }
@@ -396,5 +410,6 @@ clearRun() { this.fl = []; this.obs = []; this.coins = []; this.used = ['tanah']
   }
   noCoins() { this.pick.forEach(m => m.count = 0); }
 }
-self.Kampung = {Dunia, LANE, Ayam, Itik, Lembu};
+Dunia.TOMPOK = {p: {kelapa: [.9, .9], pisang: [1.2, 1.2], rambutan: [1.9, 1.9], pokok: [1.9, 1.9], semak: [.85, .75], r0: [3.4, 3], r1: [3.4, 3], r2: [3.4, 3], wakaf: [1.6, 1.4], balak: [4, .6], balakS: [1.15, .6], kereta: [1.25, 1.3], guni: [1.15, 1], k0: [3.4, 3.2], k1: [3.4, 3.2], k2: [3.4, 3.2], batu: [1, 1], buluh: [1.1, 1.1], perahu: [1, 1.8], payung: [1.4, 1.4], pagar: [.35, 2.1]}, z: {ayam: [.28, .36], itik: [.28, .4], lembu: [.62, 1.15], babi: [.5, .85], beca: [.95, 1.35], kambing: [.35, .6], motor: [.5, 1.1], buah: [.4, .4]}};
+self.Kampung = {AHEAD, Dunia, LANE, Ayam, Itik, Lembu};
 }
