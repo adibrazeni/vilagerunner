@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ms"><head><meta charset="utf-8">
+<title>Lari Kampung</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap">
+<style>
+:root{--hijau:#0d4f47;--hijau2:#083a35;--hijau3:#17695e;--kuning:#ffc933;--merah:#e8402f;--putih:#fffdf5;--pudar:#b9dcd2}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:#8fd0ea;color:var(--putih);font:700 16px/1.45 Nunito,"Trebuchet MS",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+h1,h2,h3,.big{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;margin:0;line-height:1.05}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;min-height:44px;border-radius:12px;touch-action:manipulation}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.panel{background:var(--hijau);border-radius:20px;box-shadow:0 6px 0 var(--hijau2),0 14px 30px rgba(6,40,36,.35)}
+.go{background:var(--merah);font:400 23px/1.1 "Lilita One",Nunito,sans-serif;padding:13px 20px;box-shadow:0 5px 0 #a62416;transition:transform .08s,box-shadow .08s}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #a62416}
+.alt{background:var(--hijau3);padding:9px 14px}
+.alt:hover{background:#1f7b6e}
+</style></head><body>
+<canvas id="gl"></canvas>
+
+<style>
+#board{position:fixed;left:14px;top:14px;width:212px;padding:12px 14px 10px;z-index:4}
+#board h2{font-size:19px;color:var(--kuning);margin-bottom:6px}
+#board ol{list-style:none;margin:0;padding:0}
+#board li{display:grid;grid-template-columns:20px 1fr auto;gap:6px;padding:3px 0;font-size:15px;align-items:baseline}
+#board li span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#board li b{font-variant-numeric:tabular-nums}
+#board li{margin-bottom:2px}
+#board li.now{background:var(--kuning);color:#3b2600;border-radius:8px;margin-inline:-7px;padding-inline:7px}
+#board p{margin:2px 0;font-size:14px;color:var(--pudar)}
+#tools{position:fixed;right:14px;top:14px;display:flex;gap:8px;z-index:6}
+#tools button{width:44px;height:44px;background:var(--hijau);display:grid;place-items:center;box-shadow:0 3px 0 var(--hijau2)}
+#tools svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<section id="board" class="panel"><h2>Papan markah</h2><ol id="rows"></ol></section>
+<div id="tools">
+<button id="bPause" aria-label="Jeda" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+<button id="bMute" aria-label="Bunyi"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9c1.500 2 1.500 4 0 6"/><path id="mx" d="M3 3l18 18" hidden/></svg></button>
+<button id="bFull" aria-label="Skrin penuh"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
+
+<style>
+.hud{position:fixed;z-index:3;pointer-events:none;text-align:right;text-shadow:0 2px 0 rgba(8,58,53,.75),0 0 10px rgba(8,58,53,.35)}
+.hud .nm{font-size:17px;font-weight:900}
+.hud .sc{font-size:clamp(34px,5vw,54px);font-variant-numeric:tabular-nums}
+.hud .ln{display:flex;gap:10px;justify-content:flex-end;align-items:center;font-size:18px;font-weight:900}
+.hud svg{width:23px;height:23px;vertical-align:-5px;filter:drop-shadow(0 2px 0 rgba(8,58,53,.6))}
+.hud .off{opacity:.28}
+.hud .pw{margin:6px 0 0 auto;width:150px;border-radius:9px;overflow:hidden;background:var(--hijau2);font-size:15px;position:relative;padding:3px 9px;text-shadow:none;text-align:left}
+.hud .pw i{position:absolute;inset:0 auto 0 0;opacity:.95}.hud .pw span{position:relative;color:#fff;text-shadow:0 1px 2px #000}
+.hud .x{color:#3b2600;background:var(--kuning);border-radius:9px;padding:1px 9px;text-shadow:none}
+.msg{position:fixed;z-index:3;pointer-events:none;transform:translate(-50%,-50%);text-align:center;font-size:clamp(26px,4.4vw,46px);text-shadow:0 3px 0 var(--hijau2),0 0 16px rgba(8,58,53,.6);opacity:0;white-space:nowrap}
+.msg.pop{animation:pop 1s ease-out}
+.msg.stay{opacity:1}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}30%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-75%)}}
+.fikir{position:fixed;z-index:5;pointer-events:none;background:#fff;color:#2a1a12;border-radius:34px;padding:16px 24px;max-width:min(330px,44vw);font-size:clamp(17px,2.1vw,25px);font-weight:900;line-height:1.22;text-align:center;box-shadow:0 6px 0 rgba(8,58,53,.28);transform:translate(var(--tx,0),-100%);animation:bub .32s ease-out}
+.fikir::before,.fikir::after{content:"";position:absolute;background:#fff;border-radius:50%;box-shadow:0 4px 0 rgba(8,58,53,.22)}
+.fikir::before{width:24px;height:24px;bottom:-26px;left:24px}.fikir::after{width:13px;height:13px;bottom:-44px;left:12px}
+.fikir.r::before{left:auto;right:24px}.fikir.r::after{left:auto;right:12px}
+@keyframes bub{0%{opacity:0;scale:.5}70%{opacity:1;scale:1.07}100%{scale:1}}
+.amaran{position:fixed;z-index:4;pointer-events:none;transform:translateX(-50%);top:31%;text-align:center;font-family:"Lilita One",Nunito,sans-serif;color:#fff;text-shadow:0 3px 0 var(--hijau2)}
+.amaran b{display:inline-block;background:var(--merah);border:4px solid #fff;border-radius:16px;padding:4px 20px;font-weight:400;font-size:clamp(24px,3.6vw,42px);text-shadow:none;animation:kelip .5s infinite alternate}
+.amaran div{display:flex;gap:clamp(14px,3vw,40px);justify-content:center;margin-top:8px;font-size:clamp(17px,2vw,26px)}
+.amaran.satu{top:10px;display:flex;align-items:center;gap:18px}.amaran.satu[hidden]{display:none}.amaran.satu div{display:contents}.amaran.satu span:first-child{order:-1}
+.amaran svg{display:block;width:clamp(56px,7vw,96px);margin:0 auto 2px;filter:drop-shadow(0 5px 0 var(--hijau2))}
+.amaran span:first-child svg{animation:kiri .5s infinite alternate}.amaran span:last-child svg{animation:kanan .5s infinite alternate}
+@keyframes kelip{to{background:#ffb01f}}@keyframes kiri{to{translate:-12px 0}}@keyframes kanan{to{translate:12px 0}}
+.lumpur{position:fixed;top:0;bottom:0;z-index:2;pointer-events:none;opacity:0;overflow:hidden}.lumpur.on{animation:lumpur 2.6s ease-in}.lumpur svg{width:100%;height:100%}
+@keyframes lumpur{0%{opacity:0;scale:1.25}5%{opacity:1;scale:1}55%{opacity:1;translate:0 1%}100%{opacity:0;translate:0 9%}}
+#count{position:fixed;inset:0;display:grid;place-items:center;font-size:clamp(110px,24vw,230px);color:var(--kuning);text-shadow:0 8px 0 var(--hijau2);z-index:5;pointer-events:none}
+#pip{position:fixed;z-index:3;left:50%;bottom:12px;transform:translateX(-50%);width:min(320px,25vw);border-radius:14px;border:4px solid var(--hijau);background:var(--hijau2)}
+#pip.kiri{left:14px;transform:none;width:min(320px,29vw)}
+#split{position:fixed;left:50%;top:0;bottom:0;width:6px;margin-left:-3px;background:var(--hijau);z-index:2}
+</style>
+<div id="split" hidden></div>
+<div class="hud" id="h0" hidden></div><div class="hud" id="h1" hidden></div>
+<div class="msg big" id="m0"></div><div class="msg big" id="m1"></div><div class="fikir" id="b0" hidden></div><div class="fikir" id="b1" hidden></div>
+<div class="amaran" id="w0" hidden></div><div class="amaran" id="w1" hidden></div>
+<div class="lumpur" id="u0"></div><div class="lumpur" id="u1"></div>
+<div class="msg big" id="mc" style="left:50%;top:22%"></div>
+<div id="count" class="big" hidden></div>
+<canvas id="pip" width="480" height="360" hidden></canvas>
+<video id="vid" playsinline muted hidden></video>
+
+<style>
+#menu{position:fixed;right:14px;top:70px;bottom:18px;width:min(410px,calc(100vw - 28px));overflow-y:auto;padding:18px 18px 20px;z-index:4;display:flex;flex-direction:column;gap:13px;scrollbar-width:thin}
+#foot .go{font-size:16.5px;line-height:1.1;padding:9px 4px 11px}
+#foot .go svg{display:block;width:38px;height:38px;margin:0 auto 4px;fill:none;stroke:#fff;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round}
+.alt2{background:var(--hijau3);box-shadow:0 5px 0 #0b3f38}.alt2:active{box-shadow:0 1px 0 #0b3f38}
+#lat{display:grid;gap:10px 18px;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr))}#cal.tgn{width:min(700px,calc(100vw - 28px));gap:10px;padding:16px 20px}#cal.tgn #slot canvas{width:auto;max-width:100%;height:min(38vh,330px)}#cal.tgn .lat svg{width:min(48px,80%)}#cal.tgn .lat div{font-size:13px;padding:6px 3px}.lat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.lat h3{grid-column:1/-1;font-size:18px}.lat div{background:var(--hijau2);border-radius:14px;padding:8px 4px;font-size:14px;line-height:1.2;transition:background .15s,transform .15s}.lat svg{display:block;width:min(62px,80%);margin:0 auto 4px}.lat .ok{background:var(--kuning);color:#3b2600}.lat .kini{transform:scale(1.06)}.lat .tunggu{outline:3px solid var(--kuning)}
+#menu h1{font-size:44px;color:var(--kuning)}
+#menu h3{font-size:18px}
+#menu label,.lbl{font-size:15px;color:var(--pudar);display:block;margin-bottom:5px}
+#nama{width:100%;height:48px;border-radius:12px;border:0;background:#fff;color:#1b2b28;padding:0 14px;font-size:18px;font-weight:800;user-select:text;-webkit-user-select:text}
+#nama::placeholder{color:#6a7f7a}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--hijau2);padding:5px;border-radius:15px}
+.seg button{background:none;border-radius:11px;padding:7px 6px;line-height:1.2}
+.seg button[aria-pressed=true]{background:var(--kuning);color:#3b2600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#warna{display:flex;gap:9px;flex-wrap:wrap}
+#warna button{width:44px;height:44px;border-radius:50%;border:4px solid transparent;box-shadow:inset 0 -5px 0 rgba(0,0,0,.18)}
+#warna button[aria-pressed=true]{border-color:#fff}
+#list{display:flex;flex-wrap:wrap;gap:7px;margin:0;padding:0;list-style:none}
+#list li{display:flex;background:var(--hijau2);border-radius:12px;align-items:center}
+#list button{background:none;padding:0 6px 0 12px;display:flex;align-items:center;gap:7px;max-width:180px}
+#list button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list button+button{padding:0 12px 0 6px;color:var(--pudar);font-size:19px}
+#list i{width:14px;height:14px;border-radius:50%;flex:none}
+#list li.on{background:var(--hijau3)}
+#foot{position:sticky;bottom:-20px;order:2;background:var(--hijau);margin:auto -18px -20px;padding:10px 18px 18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 9px;box-shadow:0 -10px 14px -6px var(--hijau2)}
+details{background:var(--hijau2);border-radius:14px;padding:0 14px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+details table{width:100%;border-collapse:collapse;font-size:15px;margin-bottom:10px}
+details td{padding:5px 0;border-top:1px solid #17544c}
+details td:last-child{text-align:right;color:var(--kuning);font-weight:900}
+.note{font-size:14px;color:var(--pudar);margin:0}
+.err{background:#fff;color:#8c1d10;border-radius:12px;padding:10px 13px;font-size:15px;margin:0}
+@media(max-width:819px){#menu{top:auto;left:0;right:0;bottom:0;width:100%;height:56%;border-radius:22px 22px 0 0;padding:14px 16px 18px}#menu h1{font-size:32px}body.m #board{width:170px}body.m #board li:nth-child(n+4){display:none}}
+</style>
+<main id="menu" class="panel">
+<h1>Lari Kampung</h1>
+<div><span class="lbl">Mod permainan</span><div class="seg" id="mode"><button data-v="1">1 pemain</button><button data-v="2">2 pemain</button></div><p class="note" id="modeNote" style="margin-top:6px"></p></div>
+<div><label for="nama">Nama pemain</label><input id="nama" maxlength="14" autocomplete="off" list="lama" placeholder="Contoh: Awang"><datalist id="lama"></datalist></div>
+<div><span class="lbl">Watak</span><div class="seg" id="sex"><button data-v="L">Budak lelaki</button><button data-v="P">Budak perempuan</button></div></div>
+<div><span class="lbl">Baju</span><div class="seg dua" id="baju"><button data-v="0"></button><button data-v="2"></button><button data-v="1"></button><button data-v="3"></button></div></div>
+<div><div><span class="lbl">Rambut</span><div class="seg" id="gaya"><button data-v="0"></button><button data-v="2"></button><button data-v="3"></button><button data-v="4"></button><button data-v="5"></button><button data-v="1"></button></div></div></div>
+<div><span class="lbl">Warna baju</span><div id="warna"></div></div>
+<button class="alt" id="add">Tambah pemain</button>
+<div id="who"><span class="lbl">Giliran main</span><ul id="list"></ul></div>
+<p class="err" id="err" hidden></p>
+<details><summary>Cara main dan kiraan markah</summary>
+<p class="note" style="margin-bottom:8px"><b>Isyarat tangan:</b> duduk 0.5 hingga 1.5 meter dari webcam. Buka tapak tangan dengan jari ke atas untuk lompat, jari ke bawah untuk tunduk, ke kiri atau ke kanan untuk pindah satu lorong. Genggam untuk terus lari, dan genggam dulu sebelum ulang isyarat yang sama. Mod 2 pemain: seorang satu tangan, kiri dan kanan skrin.</p>
+<p class="note" style="margin-bottom:8px"><b>Gerak badan:</b> berdiri 2 hingga 3 meter dari webcam, nampak kepala sampai pinggang. Langkah ke kiri atau kanan untuk tukar lorong, balik ke tengah untuk lorong tengah. Dalam paparan webcam ada dua garis: bahu naik ke garis atas untuk lompat batang kelapa, bahu turun bawah garis bawah untuk tunduk bawah ampaian. Babi hutan meluru dari kanan ke kiri: tukar lorong, atau lompat atas dia. Bila dah lama lari, pakcik beca datang dari depan: tukar lorong, beca terlalu tinggi untuk dilompat.</p>
+<table><tr><td>Setiap 1 meter</td><td>1</td></tr><tr><td>Syiling</td><td>10 × kombo</td></tr><tr><td>Durian emas</td><td>100</td></tr><tr><td>Lepas satu halangan</td><td>25</td></tr><tr><td>Lepas babi hutan atau pakcik beca</td><td>50</td></tr><tr><td>Kombo naik setiap 10 syiling</td><td>sampai ×5</td></tr><tr><td>Langgar halangan (mula 5 nyawa)</td><td>−1 nyawa, kombo ×1</td></tr><tr><td>Ambil hati</td><td>+1 nyawa, atau 50 kalau penuh</td></tr></table>
+<p class="note" style="margin-bottom:10px">Kuasa: cili api (laju dan rempuh semua), ×2 (markah berganda), wau (terbang), magnet (tarik syiling), tudung saji (tahan satu langgaran), ubat nyamuk (halau tebuan, +1 nyawa), teh tarik (semua jadi perlahan, mod 1 pemain). Di simpang tiga, pilih lorong kiri atau kanan. Kalau duduk di tengah, langgar pokok dan hilang satu nyawa. Setiap naik tahap, halangan makin rapat dan ada bonus markah. Tebuan makin dekat bila nyawa makin kurang.</p>
+<p class="note" style="margin-bottom:12px">Papan kekunci: anak panah, atau A D W S untuk pemain 1 dalam mod 2 pemain. Telefon: leret skrin.</p></details>
+<div><label for="sens">Gerak badan: kepekaan kiri dan kanan</label><input id="sens" type="range" min="0.7" max="1.5" step="0.1" value="1" style="width:100%;height:32px;accent-color:#ffc933"></div>
+<div><label for="garis">Gerak badan: jarak garis lompat dan tunduk dari bahu (kiri dekat, kanan jauh)</label><input id="garis" type="range" min="0.2" max="0.7" step="0.05" value="0.35" style="width:100%;height:32px;accent-color:#ffc933"></div>
+<button class="alt" id="wipe">Kosongkan papan markah</button>
+<p class="note" style="order:1">Video webcam diproses dalam browser ini sahaja dan tidak disimpan. Markah disimpan dalam browser ini.</p>
+<div id="foot"><span class="lbl" style="grid-column:1/-1;margin:0">Mula main guna</span><button class="go" id="cam"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="28" cy="8" r="5"/><path d="M26 17l-9 6-6-4M26 17l-3 13 9 6v9M23 30l-6 6-9-1M26 18l7 7 8-2"/></svg>Gerak badan</button><button class="go" id="tgn"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 27V11a3 3 0 0 1 6 0v11V7a3 3 0 0 1 6 0v15V9a3 3 0 0 1 6 0v14V14a3 3 0 0 1 6 0v16c0 9-5 14-12 14-6 0-9-3-12-8l-6-9c-1.500-3 2-5 4-3z"/></svg>Isyarat tangan</button><button class="go alt2" id="key"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="18" y="8" width="12" height="12" rx="3"/><rect x="4" y="25" width="12" height="12" rx="3"/><rect x="18" y="25" width="12" height="12" rx="3"/><rect x="32" y="25" width="12" height="12" rx="3"/></svg>Papan kekunci</button></div>
+</main>
+
+<style>
+.mid{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(600px,calc(100vw - 28px));max-height:calc(100% - 28px);overflow:auto;padding:22px;z-index:7;text-align:center;display:flex;flex-direction:column;gap:13px}
+.mid h2{font-size:34px;color:var(--kuning)}
+.mid p{margin:0}
+#slot canvas{position:static;transform:none;width:100%;max-width:480px;border-width:0}
+.bar{height:16px;border-radius:9px;background:var(--hijau2);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--kuning);transition:width .2s}
+.st{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.st span{background:var(--hijau2);padding:7px 14px;border-radius:12px}.st span.ok{background:var(--kuning);color:#3b2600}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.res>div{background:var(--hijau2);border-radius:16px;padding:14px}
+.res .big{font-size:46px;color:#fff}.res .new{color:var(--kuning)}
+.res table{width:100%;font-size:15px;border-collapse:collapse}.res td{padding:3px 0;text-align:left}.res td:last-child{text-align:right}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#rank{list-style:none;margin:0;padding:0}#rank li{display:grid;grid-template-columns:32px 1fr auto;padding:8px 12px;border-radius:11px;text-align:left;font-size:18px}#rank li:first-child{background:var(--kuning);color:#3b2600}
+</style>
+<section class="mid panel" id="cal" hidden><h2 id="calT"></h2><p id="calS"></p><div class="bar" id="calB"><i></i></div><div id="slot"></div><div id="lat" hidden></div><div class="st" id="calW"></div><div class="row"><button class="go" id="calGo" hidden style="font-size:18px">Terus main</button><button class="alt" id="calKey">Guna papan kekunci</button><button class="alt" id="calX">Balik ke menu</button></div></section>
+<section class="mid panel" id="res" hidden><h2 id="resT"></h2><div class="res" id="resB"></div><ol id="rank"></ol><div class="row"><button class="go" id="resGo"></button><button class="alt" id="resX">Balik ke menu</button></div></section>
+<section class="mid panel" id="pau" hidden><h2>Berhenti sekejap</h2><div class="row"><button class="go" id="pauGo">Sambung</button><button class="alt" id="pauCal">Set semula posisi badan</button><button class="alt" id="pauX">Balik ke menu</button></div></section>
+
+<script src="three.min.js"></script>
+<script src="bentuk.js"></script>
+<script src="tebuan.js"></script>
+<script src="jalan.js"></script>
+<script src="watak.js"></script>
+<script src="model.js"></script><script src="baju.js"></script><script src="muka.js"></script><script src="adik.js"></script>
+<script src="kampung.js"></script>
+<script src="badan.js"></script>
+<script src="main.js"></script>
+</body></html>
