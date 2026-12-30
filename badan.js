@@ -74,29 +74,53 @@ class Body {
 }
 
 /* Satu tangan: arah lima jari jadi arahan. Genggam = rehat. */
+/* Leret tangan di udara. Bentuk dan arah jari tak dikira: yang diikut ialah pergerakan buku tapak tangan dari titik tengah.
+   Leret keluar dari tengah = isyarat. Patah balik ke tengah tak dikira, jadi tangan boleh balik sendiri. */
 class Tangan {
-  constructor() { this.reset(); }
-  reset() { this.cal = 1; this.lane = 0; this.duck = false; this.jumps = 0; this.seen = 0; this.f = null; this.g = ''; this.raw = ''; this.cnt = 0; this.open = false; this.rest = 0; this.kira = {u: 0, d: 0, l: 0, r: 0}; }
-  /* bukaan jari berbanding saiz tapak tangan, dan arah jari (0 = atas, + = kanan pemain) */
+  constructor() { this.sens = 1; this.reset(); }
+  reset() { this.cal = 1; this.lane = 0; this.duck = false; this.jumps = this.ducks = 0; this.seen = this.masuk = 0; this.f = null; this.g = ''; this.luar = ''; this.siap = false; this.diam = 0; this.tG = this.tBalik = -9; this.jejak = []; this.kira = {u: 0, d: 0, l: 0, r: 0}; }
+  /* x: + = kanan pemain, y: + = bawah, dalam nisbah tinggi gambar. size = pergelangan ke buku jari */
   static measure(p, asp) {
-    const P = i => [-p[i][0] * asp, p[i][1]], D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), w = P(0), pal = [5, 9, 13, 17].map(P), tip = [8, 12, 16, 20].map(P);
-    const size = Math.max(1e-4, pal.reduce((s, q) => s + D(q, w), 0) / 4, D(P(5), P(17)) * 1.15), ext = tip.map(q => D(q, w) / size).sort((a, b) => a - b), open = (ext[0] + ext[1] * 1.5 + ext[2] * 1.5 + ext[3]) / 5;
-    const m = tip.reduce((s, q) => [s[0] + q[0] / 4, s[1] + q[1] / 4], [0, 0]); return {x: 1 * asp + w[0], y: w[1], size, open, ang: Math.atan2(m[0] - w[0], w[1] - m[1]) * 180 / Math.PI};
+    const P = i => [-p[i][0] * asp, p[i][1]], D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), w = P(0), pal = [5, 9, 13, 17].map(P), c = pal.reduce((s, q) => [s[0] + q[0] / 4, s[1] + q[1] / 4], [0, 0]);
+    return {x: asp + c[0], y: c[1], size: Math.max(.02, D(c, w), D(P(5), P(17)) * 1.15)};
   }
-  static arah(a) { const q = Math.abs(a); return q < 34 ? 'u' : q > 142 ? 'd' : q > 46 && q < 128 ? a > 0 ? 'r' : 'l' : ''; }
-  update(p, t, asp) {
-    const m = Tangan.measure(p, asp), dt = this.f ? Math.min(.2, t - this.f.t) : .03, lama = t - this.seen > .6;
-    this.f = {...m, t}; this.seen = t; this.size = m.size;
-    this.open = this.open ? m.open > 1.35 : m.open > 1.48;
-    const g = this.open ? Tangan.arah(m.ang) : 'g';
-    if (g !== this.raw || lama) { this.raw = g; this.cnt = 1; } else this.cnt++;
-    this.rest = g === 'g' ? this.rest + dt : 0;
-    /* sahkan dua bingkai berturut-turut supaya tangan yang sedang beralih tak dikira */
-    if (g && this.cnt >= 2 && g !== this.g) {
-      this.g = g; if (g !== 'g') this.kira[g]++;
-      if (g === 'u') this.jumps++; else if (g === 'l') this.lane = Math.max(-1, this.lane - 1); else if (g === 'r') this.lane = Math.min(1, this.lane + 1);
+  update(p, t, asp) { this.gerak(Tangan.measure(p, asp), t); }
+  gerak(m, t) {
+    const dt = t - this.seen, f = this.f; this.seen = t;
+    /* tangan baru muncul, atau melompat ke tangan lain: tetapkan titik tengah dulu, jangan kira naik ke skrin sebagai lompat */
+    if (!f || dt > .6 || Math.hypot(m.x - f.x, m.y - f.y) > f.size * (dt < .12 ? 3.6 : 5)) { this.f = {...m, t}; this.size = m.size; this.rumah = {x: m.x, y: m.y}; this.jejak = [{x: m.x, y: m.y, t}]; this.siap = false; this.masuk = t; this.luar = ''; this.diam = 0; this.vx = this.vy = 0; return; }
+    if (dt <= 0) return;
+    this.size += (m.size - this.size) * Math.min(1, dt * 4); this.f = {...m, t}; const J = this.jejak; J.push({x: m.x, y: m.y, t}); while (J.length > 2 && t - J[1].t >= .07) J.shift();
+    const a = J[0], S = this.size, w = Math.max(.001, t - a.t), vx = this.vx = (m.x - a.x) / S / w, vy = this.vy = (m.y - a.y) / S / w, laju = Math.hypot(vx, vy), R = this.rumah;
+    this.diam = laju < 1.1 ? this.diam + dt : 0;
+    if (!this.siap) { R.x = m.x; R.y = m.y; if (this.diam > .1 || t - this.masuk > .7) this.siap = true; return; }
+    this.cuba(t);
+    /* titik tengah ikut perlahan bila tangan berehat; kalau tangan ditahan di tempat baru, situ jadi tengah baru */
+    if (this.luar) { if (this.diam > .5) { R.x = m.x; R.y = m.y; this.luar = ''; } }
+    else if (laju < 1.6) { const k = Math.min(1, dt * 2.2); R.x += (m.x - R.x) * k; R.y += (m.y - R.y) * k; }
+    this.duck = this.luar === 'd' && t - this.tG < 1.2;
+  }
+  /* ada leretan? ramal = berapa saat ke depan, untuk bingkai yang kabur */
+  cuba(t, ramal = .03) {
+    const m = this.f, R = this.rumah, S = this.size, vx = this.vx, vy = this.vy, dx = (m.x - R.x) / S + vx * ramal, dy = (m.y - R.y) / S + vy * ramal, L = this.luar, had = .62 / this.sens;
+    if (L) { const sisi = L === 'l' || L === 'r', maju = (sisi ? dx : dy) * (L === 'r' || L === 'd' ? 1 : -1); if (maju < .4) { this.luar = ''; this.tBalik = t; this.dari = L; } }
+    const datar = Math.abs(dx) > Math.abs(dy), g = datar ? dx > 0 ? 'r' : 'l' : dy > 0 ? 'd' : 'u', jauh = Math.max(Math.abs(dx), Math.abs(dy)), v = datar ? vx * Math.sign(dx) : vy * Math.sign(dy), lain = Math.min(Math.abs(dx), Math.abs(dy));
+    if (this.luar) {                                               // masih di luar: terima leret ke paksi lain sahaja
+      if (g === this.luar || datar === (this.luar === 'l' || this.luar === 'r') || jauh < had * 1.25 || v < 2.4 || Math.abs(datar ? vx : vy) < Math.abs(datar ? vy : vx) * 1.5) return false;
+    } else {
+      /* baru balik dari arah bertentangan: terlajak sikit tak dikira */
+      const songsang = {u: 'd', d: 'u', l: 'r', r: 'l'}[g] === this.dari && t - this.tBalik < .4;
+      if (jauh < had * (songsang ? 1.6 : 1) || v < 1.9 || jauh < lain * 1.25 && jauh < had * 1.7) return false;
     }
-    this.duck = this.g === 'd';
+    this.luar = this.g = g; this.tG = t; this.kira[g]++; this.diam = 0;
+    if (g === 'u') { this.jumps++; this.duck = false; } else if (g === 'd') { this.ducks++; this.duck = true; } else this.lane = Math.max(-1, Math.min(1, this.lane + (g === 'r' ? 1 : -1)));
+    return true;
+  }
+  /* tangan kabur semasa leret laju: habiskan leretan ikut arah terakhir */
+  hilang(t) {
+    const f = this.f, R = this.rumah, keluar = f && (f.x - R.x) * this.vx + (f.y - R.y) * this.vy > .25 * this.size * Math.hypot(this.vx, this.vy);   // hanya kalau bergerak menjauhi tengah
+    if (keluar && this.siap && !this.luar && !this.ramal && t - this.tBalik > .4 && t - this.seen < .3 && Math.hypot(this.vx, this.vy) > 3.2) { this.ramal = true; this.cuba(t, .12); }
+    if (t - this.tG > 1.2 || t - this.seen > .5) this.duck = false;
   }
   calibrate() { this.lane = 0; }
 }
@@ -168,12 +192,15 @@ const Cam = {
     }
     if (this.lt) this.fps += (1 / Math.max(.001, t - this.lt) - this.fps) * .1; this.lt = t;
     this.poses = this.assign(d.poses, t, asp);
-    this.poses.forEach((p, i) => p && this.bodies[i].update(p, t, asp)); if (this.kind === 'tangan') this.bodies.forEach(b => { if (t - b.seen > .5) { b.duck = false; b.g = b.raw = ''; b.open = false; } });
+    this.poses.forEach((p, i) => p && this.bodies[i].update(p, t, asp)); if (this.kind === 'tangan') this.bodies.forEach((b, i) => { if (this.poses[i]) b.ramal = false; else b.hilang(t); });
   },
   /* 2 pemain: siapa di kiri skrin = pemain 1, dan kekal ikut kedudukan terakhir */
   assign(ps, t, asp) {
-    if (this.kind === 'tangan') {                                  // utamakan tangan yang terbuka dan yang sedang diikuti
-      const out = [], best = []; for (const p of ps) { const m = Tangan.measure(p, asp), i = this.n > 1 && m.x > asp / 2 ? 1 : 0, b = this.bodies[i], s = m.size * (1 + (m.open > 1.55 ? .5 : 0) + (b.f && t - b.seen < .4 && Math.hypot(m.x - b.f.x, m.y - b.f.y) < b.size * 1.6 ? .7 : 0)); if (!(best[i] >= s)) { best[i] = s; out[i] = p; } } return out;
+    if (this.kind === 'tangan') {                                  // kekal pada tangan yang sedang diikuti, walaupun leret laju atau melintasi tengah skrin
+      const out = [], best = []; for (const p of ps) {
+        const m = Tangan.measure(p, asp), dekat = this.bodies.map((b, i) => i < this.n && b.f && t - b.seen < .45 ? Math.hypot(m.x - b.f.x, m.y - b.f.y) / b.size : 99), k = dekat[1] < dekat[0] ? 1 : 0, ikut = dekat[k] < 3.4, i = ikut ? k : this.n > 1 && m.x > asp / 2 ? 1 : 0;
+        const s = ikut ? 100 - dekat[k] : m.size; if (!(best[i] >= s)) { best[i] = s; out[i] = p; }
+      } return out;
     }
     const X = p => (1 - (p[11][0] + p[12][0]) / 2) * asp;
     ps = ps.filter(p => Body.measure(p, asp).ok);

@@ -66,7 +66,7 @@ class Pemain {
   get score() { return Math.floor(this.dist + this.pts); }
   add(n) { this.pts += n * (this.pw.dua > 0 ? 2 : 1); }
   jump() { if (this.pw.wau <= 0) this.buf = .16; } duckKey() { this.duckT = .72; }
-  input() { if (!useCam || this.dead) return; const b = Cam.bodies[this.i]; this.lane = b.lane; if (b.jumps !== this.jn) { this.jn = b.jumps; this.jump(); } this.held = b.duck; }
+  input() { if (!useCam || this.dead) return; const b = Cam.bodies[this.i]; this.lane = b.lane; if (b.jumps !== this.jn) { this.jn = b.jumps; this.jump(); } if (TGN() && b.ducks !== this.dn) { this.dn = b.ducks; this.buf = 0; this.duckKey(); } this.held = b.duck; }
   physics(h) {
     this.vx += ((this.lane * LANE - this.x) * 210 - this.vx * 27) * h; this.x += this.vx * h;
     this.buf -= h; this.duckT -= h; const want = this.held || this.duckT > 0;
@@ -286,7 +286,7 @@ function cineTick(dt) {
 let jaga; const berjaga = async on => { try { if (on) jaga ??= await navigator.wakeLock?.request('screen'); else { await jaga?.release(); jaga = null; } } catch {} }; document.addEventListener('visibilitychange', () => { jaga = null; });
 function count() {
   berjaga(true);
-  if (useCam) { players.forEach((p, i) => { Cam.bodies[i].calibrate(); p.jn = Cam.bodies[i].jumps; }); document.body.append($('pip')); $('pip').classList.toggle('kiri', players.length < 2); show('pip', true); }
+  if (useCam) { players.forEach((p, i) => { Cam.bodies[i].calibrate(); p.jn = Cam.bodies[i].jumps; p.dn = Cam.bodies[i].ducks; }); document.body.append($('pip')); $('pip').classList.toggle('kiri', players.length < 2); show('pip', true); }
   show('cal', false); state = 'count'; let k = 3; count.look = 1; show('count', true); show('bPause', true); $('count').textContent = k; snd.beep(); const me = count.id = {};
   const go = () => { if (count.id !== me || state !== 'count') return; k--; if (k === 1) count.look = -.9; if (k > 0) { $('count').textContent = k; snd.beep(); setTimeout(go, 800); } else { show('count', false); snd.beep(1); count.look = 0; state = 'play'; tahap = 1; world.lv = 1; world.beginRun(); players.forEach((p, i) => say(i, 'Lari!')); } }; setTimeout(go, 800);
 }
@@ -302,7 +302,7 @@ function finish() {
 function next() { if (state !== 'res') return; if (!finish.more) { qi = 0; session = []; } turn(); }
 $('resGo').onclick = next; $('resX').onclick = $('calX').onclick = $('pauX').onclick = toMenu; $('calKey').onclick = () => { if (state === 'load' || state === 'cal') { Cam.stop(); useCam = false; show('pip', false); show('cal', false); turn(); } };
 function pause(on) { if (on && state === 'play') { state = 'pause'; show('pau', true); show('pauCal', useCam && !TGN()); $('pauGo').focus(); } else if (!on && state === 'pause') { state = 'play'; show('pau', false); } }
-$('bPause').onclick = () => pause(state === 'play'); $('pauGo').onclick = () => pause(false); $('pauCal').onclick = () => { players.forEach((p, i) => { Cam.bodies[i].calibrate(); p.jn = Cam.bodies[i].jumps; }); pause(false); };
+$('bPause').onclick = () => pause(state === 'play'); $('pauGo').onclick = () => pause(false); $('pauCal').onclick = () => { players.forEach((p, i) => { Cam.bodies[i].calibrate(); p.jn = Cam.bodies[i].jumps; p.dn = Cam.bodies[i].ducks; }); pause(false); };
 document.addEventListener('visibilitychange', () => document.hidden && pause(true));
 const mute = () => { $('mx').toggleAttribute('hidden', !muted); $('mx').style.display = muted ? '' : 'none'; if (snd.g) snd.g.gain.value = muted ? 0 : .5; }; mute();
 $('bMute').onclick = () => { muted = !muted; store.set('senyap', muted); mute(); };
@@ -338,25 +338,27 @@ function aras(x, b, i, W, h, asp) {
   const s = b.f.ry * h, cx = (1 - b.f.x / asp) * W, hw = c.size * h * .5; x.strokeStyle = '#fff'; x.lineWidth = 7; x.beginPath(); x.moveTo(cx - hw, s); x.lineTo(cx + hw, s); x.stroke();   // garis bahu sekarang
 }
 /* ---------- isyarat tangan ---------- */
-const ISY = {u: ['Jari ke atas', 'lompat'], d: ['Jari ke bawah', 'tunduk'], l: ['Ke kiri', 'lorong kiri'], r: ['Ke kanan', 'lorong kanan']}, PUSING = {u: 0, d: 180, l: -90, r: 90};
-const gbrTangan = g => `<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(${PUSING[g]} 50 50)" fill="#e9ab7c" stroke="#8a4a28" stroke-width="2.500"><rect x="38" y="70" width="24" height="26" rx="7"/><rect x="17" y="42" width="13" height="32" rx="6.500" transform="rotate(-42 24 68)"/><rect x="29" y="13" width="10" height="42" rx="5" transform="rotate(-9 34 52)"/><rect x="40.500" y="6" width="10" height="46" rx="5"/><rect x="52" y="10" width="10" height="42" rx="5" transform="rotate(6 57 52)"/><rect x="62" y="21" width="9" height="34" rx="4.500" transform="rotate(15 66 54)"/><rect x="28" y="42" width="43" height="42" rx="13"/></g></svg>`;
+const ISY = {u: ['Leret ke atas', 'lompat'], d: ['Leret ke bawah', 'tunduk'], l: ['Leret ke kiri', 'lorong kiri'], r: ['Leret ke kanan', 'lorong kanan']}, PUSING = {u: 0, d: 180, l: -90, r: 90};
+const gbrTangan = g => `<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(${PUSING[g]} 50 50)"><path d="M50 4L72 28H59V56H41V28H28Z" fill="#e8402f"/></g><g class="leret ${g}" fill="#e9ab7c" stroke="#8a4a28" stroke-width="3"><rect x="40" y="70" width="20" height="18" rx="6"/><rect x="27" y="52" width="11" height="22" rx="5.500" transform="rotate(-38 32 70)"/><rect x="34" y="36" width="8" height="26" rx="4"/><rect x="42.500" y="32" width="8" height="28" rx="4"/><rect x="51" y="33" width="8" height="28" rx="4"/><rect x="59" y="38" width="7.500" height="24" rx="3.700"/><rect x="34" y="52" width="33" height="27" rx="9"/></g></svg>`;
 const JARI = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [5, 9, 10, 11, 12], [9, 13, 14, 15, 16], [13, 17, 18, 19, 20], [0, 17]];
 function lukisTangan(x, W, h, now) {
-  players.forEach((p, i) => { const b = Cam.bodies[i], q = Cam.poses[i], n = players.length, x0 = W / n * i, w = W / n, col = i ? '#ffc933' : '#46e0b0'; if (!q || now - b.seen > .5) return; const P = k => [(1 - q[k][0]) * W, q[k][1] * h], on = b.g && b.g !== 'g';
-    x.strokeStyle = '#083a35'; for (const [lw, c] of [[11, '#083a35'], [6, on ? '#ff6a4d' : col]]) { x.lineWidth = lw; x.strokeStyle = c; for (const J of JARI) { x.beginPath(); J.forEach((k, m) => x[m ? 'lineTo' : 'moveTo'](...P(k))); x.stroke(); } }
-    x.fillStyle = '#fff'; for (const k of [4, 8, 12, 16, 20]) { x.beginPath(); x.arc(...P(k), 6, 0, 7); x.fill(); }
-    const t = b.g === 'g' ? 'GENGGAM' : on ? {u: 'LOMPAT', d: 'TUNDUK', l: 'KIRI', r: 'KANAN'}[b.g] : '', cx = x0 + w / 2, cy = h - 40; if (!t) return; x.font = '900 34px Nunito, sans-serif'; x.textAlign = 'center'; const tw = x.measureText(t).width + (on ? 62 : 26); x.fillStyle = on ? '#e8402f' : 'rgba(8,58,53,.8)'; x.beginPath(); x.roundRect(cx - tw / 2, cy - 27, tw, 54, 16); x.fill(); x.fillStyle = '#fff'; x.fillText(t, cx + (on ? 17 : 0), cy + 12);
-    if (on) { x.save(); x.translate(cx - tw / 2 + 28, cy); x.rotate(PUSING[b.g] * Math.PI / 180); x.beginPath(); x.moveTo(0, -17); x.lineTo(14, 0); x.lineTo(5, 0); x.lineTo(5, 16); x.lineTo(-5, 16); x.lineTo(-5, 0); x.lineTo(-14, 0); x.fill(); x.restore(); } });
+  players.forEach((p, i) => { const b = Cam.bodies[i], q = Cam.poses[i], n = players.length, x0 = W / n * i, w = W / n, col = i ? '#ffc933' : '#46e0b0', asp = W / h, on = now - b.tG < .55, nampak = q && now - b.seen < .5;
+    if (nampak) { const P = k => [(1 - q[k][0]) * W, q[k][1] * h];
+      /* bulatan tengah: leret keluar dari sini. Anak panah menunjukkan pergerakan sekarang */
+      if (b.siap) { const cx = b.rumah.x / asp * W, cy = b.rumah.y * h, r = .62 / b.sens * b.size * h, fx = b.f.x / asp * W, fy = b.f.y * h; x.lineWidth = 5; x.strokeStyle = b.luar ? '#ff6a4d' : 'rgba(255,255,255,.9)'; x.fillStyle = b.luar ? 'rgba(255,106,77,.18)' : 'rgba(255,255,255,.14)'; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); x.stroke(); x.lineWidth = 9; x.strokeStyle = col; x.beginPath(); x.moveTo(cx, cy); x.lineTo(fx, fy); x.stroke(); x.fillStyle = b.luar ? '#ff6a4d' : col; x.beginPath(); x.arc(fx, fy, 15, 0, 7); x.fill(); x.lineWidth = 4; x.strokeStyle = '#fff'; x.stroke(); }
+      x.globalAlpha = .55; x.strokeStyle = col; x.lineWidth = 4; for (const J of JARI) { x.beginPath(); J.forEach((k, m) => x[m ? 'lineTo' : 'moveTo'](...P(k))); x.stroke(); } x.globalAlpha = 1; }
+    if (!on) return; const t = {u: 'LOMPAT', d: 'TUNDUK', l: 'KIRI', r: 'KANAN'}[b.g], cx = x0 + w / 2, cy = h - 40; x.font = '900 34px Nunito, sans-serif'; x.textAlign = 'center'; const tw = x.measureText(t).width + 62; x.fillStyle = '#e8402f'; x.beginPath(); x.roundRect(cx - tw / 2, cy - 27, tw, 54, 16); x.fill(); x.fillStyle = '#fff'; x.fillText(t, cx + 17, cy + 12);
+    x.save(); x.translate(cx - tw / 2 + 28, cy); x.rotate(PUSING[b.g] * Math.PI / 180); x.beginPath(); x.moveTo(0, -17); x.lineTo(14, 0); x.lineTo(5, 0); x.lineTo(5, 16); x.lineTo(-5, 16); x.lineTo(-5, 0); x.lineTo(-14, 0); x.fill(); x.restore(); });
 }
 function latihan() {
-  const n = players.length; $('calS').textContent = (n > 1 ? players[0].who.name + ' guna tangan di sebelah kiri skrin, ' + players[1].who.name + ' di sebelah kanan. ' : '') + (TEL ? 'Sandarkan telefon, tangan 40 hingga 80 cm dari kamera. ' : '') + 'Cuba setiap isyarat sekali. Genggam tangan bila tak buat apa-apa.';
+  const n = players.length; $('calS').textContent = (n > 1 ? players[0].who.name + ' guna tangan di sebelah kiri skrin, ' + players[1].who.name + ' di sebelah kanan. ' : '') + (TEL ? 'Sandarkan telefon, tangan 40 hingga 80 cm dari kamera. ' : '') + 'Leret tangan ke arah yang kau nak, kemudian balik ke tengah. Cuba setiap satu sekali.';
   $('lat').innerHTML = players.map((p, i) => mahir.has(p.who.name) ? '' : `<div class="lat" id="lat${i}">${n > 1 ? `<h3>${esc(p.who.name)}</h3>` : ''}${['u', 'd', 'l', 'r'].map(g => `<div data-g="${g}">${gbrTangan(g)}${ISY[g][0]}<br>${ISY[g][1]}</div>`).join('')}</div>`).join(''); calHold = 0; calib.h = '';
 }
 function latihTangan(dt) {
   const now = performance.now() / 1000, st = players.map((p, i) => { const b = Cam.bodies[i], ada = now - b.seen < .5, e = $('lat' + i); let siap = true;
-    if (e) { let next = true; e.querySelectorAll('[data-g]').forEach(c => { const g = c.dataset.g, ok = b.kira[g] > 0; if (ok && !c.classList.contains('ok')) snd.coin({u: 0, d: 2, l: 3, r: 5}[g]); c.classList.toggle('ok', ok); c.classList.toggle('kini', ada && b.g === g); c.classList.toggle('tunggu', !ok && next); if (!ok) next = siap = false; }); }
-    return !ada ? 0 : !siap ? 1 : b.g === 'g' ? 3 : 2; });
-  const h = players.map((p, i) => `<span class="${st[i] === 3 ? 'ok' : ''}">${esc(p.who.name)}: ${['tunjuk tangan pada kamera', 'cuba isyarat yang berbingkai', 'bagus, sekarang genggam', 'sedia'][st[i]]}</span>`).join('') + (Cam.kadar && Cam.kadar < 14 ? '<span>Kamera perlahan. Tambah cahaya dan tutup tab lain.</span>' : ''); if (calib.h !== h) $('calW').innerHTML = calib.h = h;
+    if (e) { let next = true; e.querySelectorAll('[data-g]').forEach(c => { const g = c.dataset.g, ok = b.kira[g] > 0; if (ok && !c.classList.contains('ok')) snd.coin({u: 0, d: 2, l: 3, r: 5}[g]); c.classList.toggle('ok', ok); c.classList.toggle('kini', ada && b.g === g && now - b.tG < .5); c.classList.toggle('tunggu', !ok && next); if (!ok) next = siap = false; }); }
+    return !ada ? 0 : !siap ? 1 : b.siap && !b.luar ? 3 : 2; });
+  const h = players.map((p, i) => `<span class="${st[i] === 3 ? 'ok' : ''}">${esc(p.who.name)}: ${['tunjuk tangan pada kamera', 'leret ikut anak panah yang berbingkai', 'bagus, balik ke tengah', 'sedia'][st[i]]}</span>`).join('') + (Cam.kadar && Cam.kadar < 14 ? '<span>Kamera perlahan. Tambah cahaya dan tutup tab lain.</span>' : ''); if (calib.h !== h) $('calW').innerHTML = calib.h = h;
   calHold = st.every(q => q === 3) ? calHold + dt : 0; if (calHold > .5) siapLatih();
 }
 function siapLatih() { if (state !== 'cal') return; players.forEach(p => mahir.add(p.who.name)); calHold = 0; calib.h = ''; cine(); }
